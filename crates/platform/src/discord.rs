@@ -74,6 +74,8 @@ struct Pipe {
     write_event: HANDLE,
     chunk: Box<[u8; 16384]>,
     buf: Vec<u8>,
+    /// A read was started and Windows has not finished it yet.
+    pending: bool,
 }
 impl Pipe {
     fn open(read_event: HANDLE) -> Option<Pipe> {
@@ -82,7 +84,7 @@ impl Pipe {
             for i in 0..10 {
                 let name = HSTRING::from(format!(r"\\.\pipe\discord-ipc-{i}"));
                 if let Ok(h) = CreateFileW(&name, (GENERIC_READ | GENERIC_WRITE).0, FILE_SHARE_NONE, None, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, None) {
-                    let mut p = Pipe { h, read: Box::new(OVERLAPPED { hEvent: read_event, ..Default::default() }), write_event, chunk: Box::new([0; 16384]), buf: vec![] };
+                    let mut p = Pipe { h, read: Box::new(OVERLAPPED { hEvent: read_event, ..Default::default() }), write_event, chunk: Box::new([0; 16384]), buf: vec![], pending: false };
                     p.arm();
                     return Some(p);
                 }
@@ -95,7 +97,10 @@ impl Pipe {
         unsafe {
             let _ = ResetEvent(self.read.hEvent);
             // A read that fails at once (Discord closed the pipe) still wakes the loop, which then lets the pipe go.
-            if ReadFile(self.h, Some(&mut self.chunk[..]), None, Some(&mut *self.read)).is_err() && GetLastError() != ERROR_IO_PENDING {
+            let r = ReadFile(self.h, Some(&mut self.chunk[..]), None, Some(&mut *self.read));
+            // Started, or done at once (then the event is set too).
+            self.pending = r.is_ok() || GetLastError() == ERROR_IO_PENDING;
+            if !self.pending {
                 let _ = SetEvent(self.read.hEvent);
             }
         }
@@ -103,6 +108,10 @@ impl Pipe {
     /// What has arrived since the last look; `None` when the pipe broke.
     fn take(&mut self) -> Option<()> {
         unsafe {
+            if !self.pending {
+                return None;
+            }
+            self.pending = false;
             let mut n = 0;
             GetOverlappedResult(self.h, &*self.read, &mut n, false).ok()?;
             if n == 0 {
@@ -122,15 +131,23 @@ impl Pipe {
                 return false;
             }
             let mut n = 0;
-            WaitForSingleObject(self.write_event, 3000);
-            GetOverlappedResult(self.h, &o, &mut n, false).is_ok()
+            // `o` lives on this stack: the write must be over, or cancelled and over, before it goes.
+            if WaitForSingleObject(self.write_event, 3000) != WAIT_OBJECT_0 {
+                let _ = CancelIoEx(self.h, Some(&o));
+            }
+            GetOverlappedResult(self.h, &o, &mut n, true).is_ok()
         }
     }
 }
 impl Drop for Pipe {
     fn drop(&mut self) {
         unsafe {
-            let _ = CancelIo(self.h);
+            // The pending read writes into `read` and `chunk`; wait until it is cancelled before they go.
+            if self.pending {
+                let _ = CancelIoEx(self.h, Some(&*self.read));
+                let mut n = 0;
+                let _ = GetOverlappedResult(self.h, &*self.read, &mut n, true);
+            }
             let _ = CloseHandle(self.h);
             let _ = CloseHandle(self.write_event);
         }

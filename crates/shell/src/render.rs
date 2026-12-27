@@ -152,6 +152,21 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             st.sound.mic_muted = Some(true);
             What::Voice
         }
+        "desktop-menu" => {
+            use smooth_platform::shellmenu::Entry;
+            let e = |label: &str, id, depth| Entry { label: label.into(), id, enabled: true, depth };
+            What::Menu(Menu::Desktop(vec![
+                e("Open in Terminal", 66, 0),
+                e("", 0, 0),
+                e("New", 0, 0),
+                e("Folder", 3, 1),
+                e("Shortcut", 4, 1),
+                e("Text Document", 18, 1),
+                e("", 0, 0),
+                e("Display settings", 72, 0),
+                e("Personalize", 74, 0),
+            ]))
+        }
         "jot" => {
             st.tab = Tab::Write;
             What::Home

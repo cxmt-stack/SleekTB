@@ -209,6 +209,11 @@ impl App {
                 smooth_platform::mail::forget(&account);
                 self.set(|c| c.feeds.mail.retain(|a| *a != account));
             }
+            Act::ShellCmd(id) => {
+                if let Some(to) = &self.to.desktop {
+                    let _ = to.send(smooth_platform::shellmenu::Cmd::Invoke(id));
+                }
+            }
             Act::Mic(off) => {
                 let _ = self.to.audio.send(smooth_platform::audio::Cmd::MicMute(off));
                 self.st.sound.mic_muted = Some(off);

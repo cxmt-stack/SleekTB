@@ -137,6 +137,8 @@ pub struct Services {
     pub stats: Sender<StatsAsk>,
     pub clips: Sender<()>,
     pub loader: Loader,
+    /// The menu of the desktop, unless this is a trial run.
+    pub desktop: Option<Sender<os::shellmenu::Cmd>>,
 }
 impl Services {
     pub fn notes(&self, c: notify::Cmd) {
@@ -290,6 +292,7 @@ impl App {
             stats: jobs::stats(&link),
             clips: jobs::clips(&link),
             loader: Loader::new(&link),
+            desktop: None,
         };
         let mut a = App {
             tiled: HashMap::new(),
@@ -371,6 +374,10 @@ impl App {
         os::downloads::watch(a.link.post(Msg::Downloads));
         if a.st.cfg.look.pointers && !a.run.hands_off {
             os::cursor::apply();
+        }
+        if !a.run.trial && !a.run.hands_off {
+            os::shellmenu::ON.store(a.st.cfg.look.desktop_menu, std::sync::atomic::Ordering::Relaxed);
+            a.to.desktop = Some(os::shellmenu::start(a.link.post(Msg::DesktopMenu)));
         }
         a.refresh_apps();
         a.wallpaper();
@@ -1181,6 +1188,13 @@ impl App {
                 }
                 self.dirty |= topic::LISTS | topic::NOTES | topic::VIEW;
             }
+            Msg::DesktopMenu(Some(m)) => {
+                let Some(n) = self.screens.iter().position(|s| m.x >= s.m.x && m.x < s.m.x + s.m.w && m.y >= s.m.y && m.y < s.m.y + s.m.h) else { return };
+                let (x, y) = self.screens[n].desktop_point(m.x, m.y);
+                let monitor = self.screens[n].m.id;
+                self.open_menu(What::Menu(Menu::Desktop(m.entries)), monitor, x, y);
+            }
+            Msg::DesktopMenu(None) => {}
             Msg::Downloads(v) => {
                 // Coming or going changes the bar; a new number only the island.
                 if v.is_empty() != st.downloads.is_empty() {
@@ -2298,6 +2312,9 @@ impl App {
         }
         self.unsaved.config = true;
         self.after(Tick::Save, 400);
+        if was.look.desktop_menu != now.look.desktop_menu {
+            os::shellmenu::ON.store(now.look.desktop_menu, std::sync::atomic::Ordering::Relaxed);
+        }
         if was.look.pointers != now.look.pointers {
             if now.look.pointers {
                 os::cursor::apply();
@@ -2425,6 +2442,7 @@ impl App {
         self.screen_time();
         self.save();
         audio::stop_listening();
+        os::shellmenu::unhook();
         if self.st.cfg.look.pointers {
             os::cursor::restore();
         }

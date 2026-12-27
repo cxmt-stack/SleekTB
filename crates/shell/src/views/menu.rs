@@ -129,6 +129,45 @@ fn items(st: &State, monitor: isize, m: &Menu) -> Vec<Option<Item>> {
             }
             rows
         }
+        Menu::Desktop(entries) => {
+            let mut v = vec![];
+            let mut in_sub = 0;
+            for e in entries {
+                if e.label.is_empty() {
+                    if v.last().is_some_and(|l: &Option<Item>| l.is_some()) {
+                        v.push(None);
+                    }
+                    continue;
+                }
+                if e.depth == 0 {
+                    in_sub = 0;
+                }
+                if e.depth == 0 && e.id == 0 {
+                    // A submenu: its name, then what is in it.
+                    if v.last().is_some_and(|l: &Option<Item>| l.is_some()) {
+                        v.push(None);
+                    }
+                    v.push(Some(Item { glyph: QUESTION, label: e.label.clone(), act: Act::None, bad: false }));
+                    continue;
+                }
+                if e.depth == 1 {
+                    in_sub += 1;
+                    // A long one keeps its first entries; the rest is in Explorer's own menu.
+                    if in_sub > 8 {
+                        continue;
+                    }
+                }
+                if !e.enabled {
+                    continue;
+                }
+                let glyph = if e.depth == 1 { NONE } else { glyph_for(&e.label) };
+                v.push(i(glyph, &e.label, Act::ShellCmd(e.id)));
+            }
+            while v.last().is_some_and(|l| l.is_none()) {
+                v.pop();
+            }
+            v
+        }
         Menu::Stash(id) => {
             let Some(x) = st.stash.items.iter().find(|i| i.id == *id) else { return vec![] };
             let mut v = vec![
@@ -156,6 +195,35 @@ fn items(st: &State, monitor: isize, m: &Menu) -> Vec<Option<Item>> {
             v.push(bad(g::DELETE, tr("Delete"), Act::StashDelete(*id)));
             v
         }
+    }
+}
+
+/// A picture for the usual entries of Windows, in any language they might be in: by the words they hold.
+fn glyph_for(label: &str) -> char {
+    let l = label.to_lowercase();
+    let has = |w: &[&str]| w.iter().any(|x| l.contains(x));
+    if has(&["display", "anzeige", "affichage", "pantalla", "schermo", "ekran"]) {
+        g::SCREEN
+    } else if has(&["personali", "anpassen"]) {
+        g::BRUSH
+    } else if has(&["terminal", "bash", "powershell", "cmd"]) {
+        g::CODE
+    } else if has(&["open", "öffnen", "ouvrir", "abrir", "apri"]) {
+        g::WINDOW
+    } else if has(&["propert", "eigenschaft", "propriét", "propied", "propriet"]) {
+        g::INFO
+    } else if has(&["rename", "umbenennen", "renommer", "cambiar nombre", "rinomina"]) {
+        g::EDIT
+    } else if has(&["delete", "löschen", "supprimer", "eliminar", "elimina", "empty", "leeren", "vider"]) {
+        g::DELETE
+    } else if has(&["copy", "kopieren", "copier", "copiar", "copia"]) {
+        g::COPY
+    } else if has(&["pin", "anheften", "épingler", "anclar", "aggiungi a start"]) {
+        g::PIN
+    } else if has(&["shortcut", "verknüpfung", "raccourci", "acceso directo", "collegamento"]) {
+        g::LINK
+    } else {
+        NONE
     }
 }
 

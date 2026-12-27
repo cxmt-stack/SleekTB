@@ -213,6 +213,8 @@ pub struct Look {
     pub switcher: SwitcherStyle,
     /// White pointers of our own while Smooth runs.
     pub pointers: bool,
+    /// The right-click menu of the desktop in Smooth's glass.
+    pub desktop_menu: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -379,6 +381,7 @@ impl Default for Look {
             dials: false,
             switcher: SwitcherStyle::Grid,
             pointers: false,
+            desktop_menu: false,
         }
     }
 }

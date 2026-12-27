@@ -73,6 +73,8 @@ pub enum Menu {
     Stash(u64),
     /// A program that may have nothing but its icon in the notification area.
     Tray(Option<u32>, String),
+    /// What Windows offers on the desktop, where it was clicked.
+    Desktop(Vec<smooth_platform::shellmenu::Entry>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -213,6 +215,8 @@ pub enum Act {
     MailOpen(String),
     /// Stop reading this account, and forget its password.
     MailForget(String),
+    /// An entry of the desktop's menu, by the number Windows gave it.
+    ShellCmd(u32),
     /// The microphone of every app off, or on again.
     Mic(bool),
     /// The sound of the Discord call off, or on again.

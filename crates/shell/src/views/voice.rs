@@ -20,12 +20,38 @@ pub fn draw(ui: &mut Ui) {
     head.cut_left(12.0);
     ui.icon_button(head.cut_right(32.0).center(30.0, 30.0), g::CLOSE, tr("Close"), Act::Close);
     ui.text("Discord", rect(head.x, head.y + 2.0, head.w, 22.0), 15.0, 600, c.text);
-    ui.text(tr("In a call"), rect(head.x, head.y + 23.0, head.w, 18.0), 12.0, 400, c.good);
+    let sub = match &st.discord.channel {
+        Some(ch) if !ch.is_empty() => format!("{} · {ch}", tr("In a call")),
+        _ => tr("In a call").to_string(),
+    };
+    ui.text(&sub, rect(head.x, head.y + 23.0, head.w, 18.0), 12.0, 400, c.good);
     a.cut_top(12.0);
-    let mic_off = st.sound.mic_muted == Some(true);
+    let ((mic_off, mic), (deaf, sound)) = (st.call_mic(), st.call_sound());
+    let own = st.discord.signed_in;
     let rows = [
-        (if mic_off { g::MUTE } else { g::MIC }, tr("Microphone"), if mic_off { tr("Muted for every app") } else { tr("Others hear you") }, mic_off, Act::Mic(!mic_off)),
-        (if st.voice_deaf { g::MUTE } else { g::HEADPHONES }, tr("Sound of the call"), if st.voice_deaf { tr("Off") } else { tr("On") }, st.voice_deaf, Act::Deafen(!st.voice_deaf)),
+        (
+            if mic_off { g::MUTE } else { g::MIC },
+            tr("Microphone"),
+            match (mic_off, own) {
+                (true, true) => tr("Muted in Discord"),
+                (true, false) => tr("Muted for every app"),
+                _ => tr("Others hear you"),
+            },
+            mic_off,
+            mic,
+        ),
+        (
+            if deaf { g::MUTE } else { g::HEADPHONES },
+            if own { tr("Deafen") } else { tr("Sound of the call") },
+            match (deaf, own) {
+                (true, true) => tr("You hear nobody, and nobody hears you"),
+                (true, false) => tr("Off"),
+                (false, true) => tr("You hear the call"),
+                _ => tr("On"),
+            },
+            deaf,
+            sound,
+        ),
     ];
     for (gl, title, sub, off, act) in rows {
         let r = a.cut_top(52.0);
@@ -58,7 +84,13 @@ pub fn draw(ui: &mut Ui) {
         ui.text(&d.name, r, 13.0, 400, c.text);
     }
     a.cut_top(10.0);
-    let [mics, go] = a.cut_top(36.0).columns(2, 8.0)[..] else { return };
-    ui.button(mics, Some(g::MIC), tr("Microphones"), Kind::Normal, Act::Url("ms-settings:sound".into()));
+    let [left, go] = a.cut_top(36.0).columns(2, 8.0)[..] else { return };
+    if own {
+        ui.button(left, Some(g::CLOSE), tr("Hang up"), Kind::Normal, Act::HangUp);
+    } else if st.cfg.feeds.discord.is_empty() {
+        ui.button(left, Some(g::LINK), tr("Connect Discord"), Kind::Normal, Act::Open(What::Settings(Page::Feeds)));
+    } else {
+        ui.button(left, Some(g::MIC), tr("Microphones"), Kind::Normal, Act::Url("ms-settings:sound".into()));
+    }
     ui.button(go, Some(g::WINDOW), tr("Go to the call"), Kind::Primary, st.voice_app().map_or(Act::None, Act::App));
 }

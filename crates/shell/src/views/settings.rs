@@ -506,6 +506,28 @@ fn rows(l: &mut List, p: Page) {
                 l.field(tr("App password"), tr("Made in the security settings of your account; Enter connects"), Field::MailPassword, tr("App password"));
             }
             l.note(tr("The password goes into the Windows vault, on this PC only. The inbox is only read, nothing is marked or moved."));
+            l.section("Discord");
+            let dc = &st.discord;
+            if cfg.feeds.discord.is_empty() {
+                l.note(tr("Mute, deafen and hang up in Discord itself, from the pill. Discord lets only an app of your own do that: on discord.com/developers/applications make a new application, add http://localhost under OAuth2 → Redirects, then copy its Client ID and Client Secret here."));
+                l.button(tr("Discord's page for apps"), "discord.com/developers", tr("Open"), Act::Url("https://discord.com/developers/applications".into()));
+                l.field(tr("Client ID"), tr("Under OAuth2 in your app"), Field::DiscordId, "1234567890");
+            } else {
+                let sub = match (dc.trouble, dc.signed_in, dc.connected) {
+                    (Some(t), _, _) => tr(t).to_string(),
+                    (None, true, _) => tr("Connected: the pill controls Discord").to_string(),
+                    (None, false, true) => tr("Not signed in yet").to_string(),
+                    (None, false, false) => tr("Discord is not running").to_string(),
+                };
+                l.button(&format!("{} {}", tr("App"), cfg.feeds.discord), &sub, tr("Remove"), Act::DiscordForget);
+                if !dc.signed_in {
+                    if !smooth_platform::discord::has_secret() || st.field == Some(Field::DiscordSecret) {
+                        l.field(tr("Client secret"), tr("Enter connects; it goes into the Windows vault"), Field::DiscordSecret, tr("Client secret"));
+                    } else {
+                        l.button(tr("Sign in"), tr("Discord asks you once to authorize"), tr("Connect"), Act::DiscordSignIn);
+                    }
+                }
+            }
             l.section(tr("Accounts"));
             l.field("GitHub", tr("Shows public contributions of this user"), Field::Github, tr("User name"));
         }

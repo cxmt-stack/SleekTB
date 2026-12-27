@@ -137,6 +137,7 @@ pub struct Services {
     pub stats: Sender<StatsAsk>,
     pub clips: Sender<()>,
     pub loader: Loader,
+    pub discord: os::discord::Link,
     /// The menu of the desktop, unless this is a trial run.
     pub desktop: Option<Sender<os::shellmenu::Cmd>>,
 }
@@ -292,6 +293,7 @@ impl App {
             stats: jobs::stats(&link),
             clips: jobs::clips(&link),
             loader: Loader::new(&link),
+            discord: os::discord::start(st.cfg.feeds.discord.clone(), link.post(Msg::Discord)),
             desktop: None,
         };
         let mut a = App {
@@ -372,6 +374,7 @@ impl App {
         os::privacy::watch(a.link.post(Msg::InUse));
         os::apps::watch(a.link.post(|()| Msg::AppsChanged));
         os::downloads::watch(a.link.post(Msg::Downloads));
+        a.to.discord.send(os::discord::Cmd::Connect);
         if a.st.cfg.look.pointers && !a.run.hands_off {
             os::cursor::apply();
         }
@@ -1195,6 +1198,10 @@ impl App {
                 self.open_menu(What::Menu(Menu::Desktop(m.entries)), monitor, x, y);
             }
             Msg::DesktopMenu(None) => {}
+            Msg::Discord(v) => {
+                st.discord = v;
+                self.dirty |= topic::PILL | topic::SOUND | topic::VIEW;
+            }
             Msg::Downloads(v) => {
                 // Coming or going changes the bar; a new number only the island.
                 if v.is_empty() != st.downloads.is_empty() {
@@ -1615,6 +1622,10 @@ impl App {
         let fresh: Vec<isize> = list.iter().map(|w| w.hwnd).filter(|h| !st.wins.iter().any(|w| w.hwnd == *h)).collect();
         (st.wins, st.owner, st.tasks) = (list, owner, tasks);
         self.place(&fresh);
+        // Discord came: it may be talked to now.
+        if !self.st.discord.connected && !self.st.cfg.feeds.discord.is_empty() && fresh.iter().any(|h| self.st.wins.iter().any(|w| w.hwnd == *h && w.exe.to_lowercase().ends_with("discord.exe"))) {
+            self.to.discord.send(os::discord::Cmd::Connect);
+        }
         self.tile();
         self.remember();
         self.activated();
@@ -2377,6 +2388,9 @@ impl App {
         }
         if now.general.updates && !was.general.updates {
             self.look_for_update();
+        }
+        if was.feeds.discord != now.feeds.discord {
+            self.to.discord.send(os::discord::Cmd::App(now.feeds.discord.clone(), None));
         }
         if was.feeds.mail != now.feeds.mail {
             let keep = &now.feeds.mail;

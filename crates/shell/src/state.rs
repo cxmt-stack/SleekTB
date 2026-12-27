@@ -132,10 +132,13 @@ pub enum Field {
     MailAddress,
     /// An app password; never shown, copied or read out.
     MailPassword,
+    DiscordId,
+    /// The secret of the user's Discord app.
+    DiscordSecret,
 }
 impl Field {
     pub fn secret(self) -> bool {
-        matches!(self, Field::WifiPassword | Field::MailPassword)
+        matches!(self, Field::WifiPassword | Field::MailPassword | Field::DiscordSecret)
     }
 }
 
@@ -217,6 +220,13 @@ pub enum Act {
     MailForget(String),
     /// An entry of the desktop's menu, by the number Windows gave it.
     ShellCmd(u32),
+    /// Discord's own mute and deafen, and leaving the call.
+    DiscordMute(bool),
+    DiscordDeafen(bool),
+    HangUp,
+    /// Ask in Discord for permission again, or forget the app.
+    DiscordSignIn,
+    DiscordForget,
     /// The microphone of every app off, or on again.
     Mic(bool),
     /// The sound of the Discord call off, or on again.
@@ -480,6 +490,8 @@ pub struct State {
     pub call: Option<Ringing>,
     /// What is on its way, from the browsers, torrent programs and Steam.
     pub downloads: Vec<smooth_core::downloads::Download>,
+    /// What Discord itself says about the call, once Smooth is signed in to it.
+    pub discord: os::discord::Voice,
     /// The sound of the Discord call was turned off from here.
     pub voice_deaf: bool,
     /// The volume the pill shows is that of one app: its id and its program.
@@ -583,6 +595,7 @@ impl State {
             call: None,
             app_volume: None,
             voice_deaf: false,
+            discord: Default::default(),
             downloads: vec![],
             mail: BTreeMap::new(),
             mail_trouble: BTreeMap::new(),
@@ -723,9 +736,31 @@ impl State {
             Pill::Idle
         }
     }
-    /// Discord, while it uses the microphone: the path of its program.
+    /// Discord, while you are in a call in it: the path of its program. Discord says so itself once
+    /// Smooth is signed in; before that, a Discord that uses the microphone is taken to be in one.
     pub fn voice(&self) -> Option<&str> {
-        self.in_use.microphone.iter().find(|p| p.to_lowercase().ends_with("\\discord.exe") || p.to_lowercase().ends_with("discord.exe")).map(String::as_str)
+        let discord = |p: &&String| p.to_lowercase().ends_with("discord.exe");
+        if self.discord.signed_in {
+            self.discord.channel.as_ref()?;
+            return self.wins.iter().map(|w| &w.exe).find(discord).or(self.in_use.microphone.iter().find(discord)).map(String::as_str).or(Some("Discord.exe"));
+        }
+        self.in_use.microphone.iter().find(discord).map(String::as_str)
+    }
+    /// Whether the mic is off in the call, and what turns it on or off: Discord's own when signed in.
+    pub fn call_mic(&self) -> (bool, Act) {
+        if self.discord.signed_in {
+            (self.discord.mute, Act::DiscordMute(!self.discord.mute))
+        } else {
+            let off = self.sound.mic_muted == Some(true);
+            (off, Act::Mic(!off))
+        }
+    }
+    pub fn call_sound(&self) -> (bool, Act) {
+        if self.discord.signed_in {
+            (self.discord.deaf, Act::DiscordDeafen(!self.discord.deaf))
+        } else {
+            (self.voice_deaf, Act::Deafen(!self.voice_deaf))
+        }
     }
     /// The app on the bar that the call is in.
     pub fn voice_app(&self) -> Option<String> {

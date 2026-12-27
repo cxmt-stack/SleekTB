@@ -329,6 +329,8 @@ pub struct Feeds {
     pub calendars: Vec<String>,
     /// Email addresses whose inbox is read. Their app passwords are in the Windows vault.
     pub mail: Vec<String>,
+    /// The Client ID of the user's own Discord app, for mute, deafen and hang-up. Its secret is in the vault.
+    pub discord: String,
     pub clipboard: bool,
 }
 
@@ -440,7 +442,7 @@ impl Default for Games {
 }
 impl Default for Feeds {
     fn default() -> Self {
-        Self { github: String::new(), calendars: vec![], mail: vec![], clipboard: true }
+        Self { github: String::new(), calendars: vec![], mail: vec![], discord: String::new(), clipboard: true }
     }
 }
 

@@ -7,6 +7,7 @@ pub mod codes;
 pub mod config;
 pub mod cursor;
 pub mod date;
+pub mod discord;
 pub mod downloads;
 pub mod edit;
 pub mod feeds;

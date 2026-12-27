@@ -147,6 +147,16 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             st.selected = 2.min(st.switch.len().saturating_sub(1));
             What::Switcher
         }
+        "voice-discord" | "settings-discord" => {
+            st.in_use.microphone = vec![r"C:\Users\ada\AppData\Local\Discord\app-1.0\Discord.exe".into()];
+            st.cfg.feeds.discord = "1187654321098765432".into();
+            st.discord = smooth_platform::discord::Voice { connected: true, signed_in: name == "voice-discord", channel: Some("Friday night".into()), mute: true, deaf: false, trouble: None };
+            if name == "voice-discord" {
+                What::Voice
+            } else {
+                What::Settings(Page::Feeds)
+            }
+        }
         "voice" => {
             st.in_use.microphone = vec![r"C:\Users\ada\AppData\Local\Discord\app-1.0\Discord.exe".into()];
             st.sound.mic_muted = Some(true);

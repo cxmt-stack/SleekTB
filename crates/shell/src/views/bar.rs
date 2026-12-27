@@ -765,11 +765,9 @@ fn pill(f: &mut Flow, st: &State) {
             f.gap(9.0);
             f.text(tr("In a call"), 12.5, 600, c.text);
             f.gap(10.0);
-            let mic_off = st.sound.mic_muted == Some(true);
-            for (gl, label, off, act) in [
-                (if mic_off { g::MUTE } else { g::MIC }, tr("Microphone"), mic_off, Act::Mic(!mic_off)),
-                (if st.voice_deaf { g::MUTE } else { g::HEADPHONES }, tr("Sound of the call"), st.voice_deaf, Act::Deafen(!st.voice_deaf)),
-            ] {
+            let ((mic_off, mic), (deaf, sound)) = (st.call_mic(), st.call_sound());
+            for (gl, label, off, act) in [(if mic_off { g::MUTE } else { g::MIC }, tr("Microphone"), mic_off, mic), (if deaf { g::MUTE } else { g::HEADPHONES }, tr("Sound of the call"), deaf, sound)]
+            {
                 f.add(30.0, |ui, r| {
                     let b = r.center(28.0, 28.0);
                     ui.p.circle(b.cx(), b.cy(), 14.0, if off { c.bad } else { c.track });

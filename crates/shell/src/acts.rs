@@ -209,6 +209,29 @@ impl App {
                 smooth_platform::mail::forget(&account);
                 self.set(|c| c.feeds.mail.retain(|a| *a != account));
             }
+            Act::DiscordMute(on) => {
+                self.to.discord.send(smooth_platform::discord::Cmd::Mute(on));
+                // Shown at once; Discord's answer follows.
+                self.st.discord.mute = on;
+                self.dirty |= topic::PILL | topic::SOUND;
+            }
+            Act::DiscordDeafen(on) => {
+                self.to.discord.send(smooth_platform::discord::Cmd::Deafen(on));
+                self.st.discord.deaf = on;
+                self.dirty |= topic::PILL | topic::SOUND;
+            }
+            Act::HangUp => {
+                self.close(false);
+                self.to.discord.send(smooth_platform::discord::Cmd::HangUp);
+            }
+            Act::DiscordSignIn => {
+                self.to.discord.send(smooth_platform::discord::Cmd::SignIn);
+                self.say("Discord", tr("Say Authorize in Discord"));
+            }
+            Act::DiscordForget => {
+                self.to.discord.send(smooth_platform::discord::Cmd::SignOut);
+                self.set(|c| c.feeds.discord.clear());
+            }
             Act::ShellCmd(id) => {
                 if let Some(to) = &self.to.desktop {
                     let _ = to.send(smooth_platform::shellmenu::Cmd::Invoke(id));
@@ -713,6 +736,29 @@ impl App {
                         c.feeds.mail.push(address)
                     }
                 });
+            }
+            Field::DiscordId => {
+                let id = text.trim().to_string();
+                if !id.is_empty() && id.chars().all(|c| c.is_ascii_digit()) {
+                    clear(self);
+                    self.set_field(Some(Field::DiscordSecret));
+                    self.set(|c| c.feeds.discord = id);
+                } else if !id.is_empty() {
+                    self.say(tr("A Client ID is only digits"), "");
+                }
+            }
+            Field::DiscordSecret => {
+                let secret = self.st.draft(Field::DiscordSecret).trim().to_string();
+                if secret.is_empty() || self.st.cfg.feeds.discord.is_empty() {
+                    return;
+                }
+                self.st.drafts.remove(&Field::DiscordSecret);
+                self.set_field(None);
+                self.dirty |= topic::EDIT | topic::VIEW;
+                let id = self.st.cfg.feeds.discord.clone();
+                self.to.discord.send(smooth_platform::discord::Cmd::App(id, Some(secret)));
+                self.to.discord.send(smooth_platform::discord::Cmd::SignIn);
+                self.say("Discord", tr("Say Authorize in Discord"));
             }
             Field::Note => {
                 let now = self.st.now;

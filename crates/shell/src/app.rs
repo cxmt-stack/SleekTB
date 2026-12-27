@@ -167,6 +167,8 @@ pub struct App {
     pub tiled: HashMap<isize, Vec<isize>>,
     /// The apps of last time were offered already.
     pub offered: bool,
+    /// The lyrics are to glide to the line being sung.
+    pub lyric_scroll: bool,
     /// The song whose lyrics were last asked for.
     pub lyrics_asked: Option<String>,
     /// Where the next window of an app goes, until when.
@@ -305,6 +307,7 @@ impl App {
             offered: false,
             placing: HashMap::new(),
             lyrics_asked: None,
+            lyric_scroll: false,
             arranging: None,
             gfx,
             st,
@@ -502,6 +505,18 @@ impl App {
         }
         let wanted: Vec<String> = self.st.wanted.borrow_mut().drain().collect();
         self.take_off();
+        if std::mem::take(&mut self.lyric_scroll) {
+            if let Some(y) = crate::views::player::now_at(&self.st) {
+                for s in &mut self.screens {
+                    if let Some(slot) = s.slot_of(&What::Player) {
+                        let _ = s.with(&self.st, self.motion, slot, |cx, p| {
+                            let what = p.what.clone();
+                            p.page.centre_on(cx, &what, y)
+                        });
+                    }
+                }
+            }
+        }
         if std::mem::take(&mut self.reveal) {
             if let Some((n, slot)) = self.front() {
                 let _ = self.screens[n].with(&self.st, self.motion, slot, |cx, s| {
@@ -635,6 +650,7 @@ impl App {
             Tick::Level => self.level(),
             Tick::Lyrics => {
                 self.dirty |= topic::MEDIA;
+                self.lyric_scroll = true;
                 self.lyrics_tick();
             }
             Tick::Resume => {
@@ -1216,6 +1232,7 @@ impl App {
             Msg::Lyrics(key, l) => {
                 st.lyrics = Some((key, l));
                 self.dirty |= topic::MEDIA;
+                self.lyric_scroll = true;
                 self.lyrics_tick();
             }
             Msg::Downloads(v) => {

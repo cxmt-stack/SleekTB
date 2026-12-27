@@ -2,3 +2,6 @@
 *.pdb
 /out/
 /app
+/smooth*.exe
+/screenshots/
+/*.patch

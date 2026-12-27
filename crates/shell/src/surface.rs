@@ -748,6 +748,17 @@ impl Page {
             None => Ok(()),
         }
     }
+    /// Glide the scrolled part so that `y` of its content is in the middle of what is seen.
+    pub fn centre_on(&mut self, cx: &Cx, w: &What, y: f32) -> Result<()> {
+        let spring = cx.motion.follow().map(|s| Spring::new(s.omega, 1.0));
+        match self.body.as_mut() {
+            Some(b) => {
+                let to = y - b.area.h / 2.0;
+                b.go(cx, w, to, spring)
+            }
+            None => Ok(()),
+        }
+    }
     /// Returns whether there was anything to scroll. The pointer may be anywhere on the page.
     pub fn scroll(&mut self, cx: &Cx, w: &What, by: f32) -> Result<bool> {
         let spring = cx.motion.follow().map(|s| Spring::new(s.omega, 1.0));

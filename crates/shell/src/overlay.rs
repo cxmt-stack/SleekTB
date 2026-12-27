@@ -649,6 +649,11 @@ impl Overlay {
         }
         out
     }
+    /// Where on this screen `w` is shown, if it is.
+    pub fn slot_of(&self, w: &What) -> Option<Slot> {
+        let bar = self.bar.iter().find(|b| b.1.what == *w).map(|b| Slot::Bar(b.0));
+        bar.or_else(|| [(Slot::Pop, &self.pop), (Slot::Sheet, &self.sheet), (Slot::Menu, &self.menu)].into_iter().find(|(_, s)| s.as_ref().is_some_and(|s| s.what == *w)).map(|(slot, _)| slot))
+    }
     pub fn surface(&self, s: Slot) -> Option<&Surface> {
         match s {
             Slot::Menu => self.menu.as_ref(),

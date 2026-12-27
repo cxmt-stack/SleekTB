@@ -65,7 +65,7 @@ pub fn draw(ui: &mut Ui) {
 }
 
 fn lyrics(ui: &mut Ui, a: Rect) {
-    let (st, c) = (ui.st, ui.c);
+    let st = ui.st;
     let Some(t) = &st.track else { return };
     if !st.cfg.home.lyrics {
         let mid = a.center(a.w, 120.0);
@@ -88,30 +88,24 @@ fn lyrics(ui: &mut Ui, a: Rect) {
         ui.out.body = Some((a, got.plain.len() as f32 * 28.0 + 20.0));
         return;
     }
-    let ms = (t.now() * 1000.0) as i64;
-    let now = smooth_core::lyrics::line_at(&got.synced, ms);
-    // The line being sung in the middle, those before it fading out above, the next ones below.
-    let row = 38.0;
-    let centre = now.map_or(-1, |n| n as i32);
-    let reach = ((a.h / row / 2.0) as i32).max(1);
-    for i in (centre - reach)..=(centre + reach) {
-        if i < 0 || i as usize >= got.synced.len() {
-            continue;
-        }
-        let r = rect(a.x, a.cy() - row / 2.0 + (i - centre) as f32 * row, a.w, row);
-        if r.y < a.y - 1.0 || r.bottom() > a.bottom() + 1.0 {
-            continue;
-        }
-        let text = &got.synced[i as usize].1;
-        let text = if text.is_empty() { "♪" } else { text.as_str() };
-        let off = (i - centre).abs() as f32;
-        if i == centre {
-            ui.text(text, r, 21.0, 700, c.text);
-        } else {
-            let fade = (1.0 - off * 0.18).max(0.2);
-            ui.text(text, r.inset(0.0, 4.0), 16.0, 500, c.dim.alpha(fade));
-        }
+    // All of them, scrolled so that the line being sung stays in the middle; the compositor glides to the next.
+    ui.out.body = Some((a, PAD_LINES * 2.0 + got.synced.len() as f32 * ROW));
+}
+
+/// Room above the first line and below the last, so that they too can stand in the middle.
+pub const PAD_LINES: f32 = 200.0;
+pub const ROW: f32 = 40.0;
+
+/// Where the line being sung lies in the scrolled lyrics, to keep it in the middle.
+pub fn now_at(st: &State) -> Option<f32> {
+    let t = st.track.as_ref()?;
+    let (_, Some(l)) = st.lyrics.as_ref().filter(|l| l.0 == lyrics_key(t))? else { return None };
+    if l.synced.is_empty() {
+        return None;
     }
+    let i = smooth_core::lyrics::line_at(&l.synced, (t.now() * 1000.0) as i64);
+    // Before the first line the first one waits a little below the middle.
+    Some(PAD_LINES + i.map_or(-1.0, |i| i as f32) * ROW + ROW / 2.0)
 }
 
 /// The scrolled words of lyrics without times.
@@ -119,6 +113,23 @@ pub fn body(ui: &mut Ui) {
     let (st, c) = (ui.st, ui.c);
     let Some((_, Some(l))) = &st.lyrics else { return };
     let mut a = ui.p.area();
+    if !l.synced.is_empty() {
+        let ms = st.track.as_ref().map_or(0, |t| (t.now() * 1000.0) as i64);
+        let now = smooth_core::lyrics::line_at(&l.synced, ms).map_or(-1, |n| n as i32);
+        for (i, (_, text)) in l.synced.iter().enumerate() {
+            let r = rect(a.x, a.y + PAD_LINES + i as f32 * ROW, a.w, ROW);
+            let text = if text.is_empty() { "♪" } else { text.as_str() };
+            let off = (i as i32 - now).abs() as f32;
+            if i as i32 == now {
+                ui.text(text, r, 21.0, 700, c.text);
+            } else {
+                // Sung lines fade faster than those still to come.
+                let k = if (i as i32) < now { 0.22 } else { 0.14 };
+                ui.text(text, r.inset(0.0, 4.0), 16.0, 500, c.dim.alpha((1.0 - off * k).max(0.18)));
+            }
+        }
+        return;
+    }
     for line in &l.plain {
         ui.text(if line.is_empty() { " " } else { line }, a.cut_top(28.0), 15.0, 500, c.text);
     }

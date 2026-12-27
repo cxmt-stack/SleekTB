@@ -88,6 +88,20 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
     let island = |s: &str| Island::ALL.iter().copied().find(|i| format!("{i:?}").to_lowercase() == s);
     Some(vec![match name {
         "bar" => return Some(vec![]),
+        "bar-downloads" | "widget-downloads" => {
+            use smooth_core::downloads::Download;
+            st.downloads = vec![
+                Download { name: "Hollow Peaks".into(), source: "Steam", done: 6_200_000_000, total: Some(11_400_000_000), speed: 38_000_000 },
+                Download { name: "blender-5.2-windows-x64.msi".into(), source: "Browser", done: 212_000_000, total: None, speed: 9_400_000 },
+            ];
+            if name == "bar-downloads" {
+                let at = st.cfg.bar.order.iter().position(|i| *i == Island::Status).unwrap_or(0);
+                st.cfg.bar.order.retain(|i| *i != Island::Downloads);
+                st.cfg.bar.order.insert(at, Island::Downloads);
+                return Some(vec![]);
+            }
+            What::Widget(Island::Downloads)
+        }
         "home" => What::Home,
         "month" => {
             st.month = true;
@@ -132,6 +146,11 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             }
             st.selected = 2.min(st.switch.len().saturating_sub(1));
             What::Switcher
+        }
+        "voice" => {
+            st.in_use.microphone = vec![r"C:\Users\ada\AppData\Local\Discord\app-1.0\Discord.exe".into()];
+            st.sound.mic_muted = Some(true);
+            What::Voice
         }
         "jot" => {
             st.tab = Tab::Write;
@@ -270,6 +289,7 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
                     "agents" => st.agents = Some(vec![agent("Dark theme for the settings", Phase::Working), agent("Release notes", Phase::Working)]),
                     "code" => {}
                     "call" => st.call = st.notes.first().map(|n| Ringing { note: n.clone(), who: "Leo".into(), video: false, until: soon }),
+                    "voice" => st.in_use.microphone = vec![r"C:\Users\ada\AppData\Local\Discord\app-1.0\Discord.exe".into()],
                     "resume" => st.resume = st.apps.iter().take(4).map(|a| a.id.clone()).collect(),
                     "volume" => st.volume_until = Some(soon),
                     "timer" => st.timer = Some(Timer { total: 1500, ends: Instant::now() + Duration::from_secs(1112), paused: None, focus: true }),
@@ -636,6 +656,7 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
         device: "a".into(),
         devices: vec![dev("a", "Headphones", true), dev("b", "Desk speakers", false)],
         sessions: vec![ses(r"C:\Windows\explorer.exe", 0.8, false), ses(r"C:\Windows\notepad.exe", 0.4, true), ses("", 0.5, false)],
+        mic_muted: Some(false),
     };
     let wifi = |s: &str, signal, secure, known, connected| os::net::Wifi { ssid: s.into(), signal, secure, known, connected, profile: String::new() };
     let bt = |n: &str, connected, battery| os::net::Bluetooth { name: n.into(), connected, battery };

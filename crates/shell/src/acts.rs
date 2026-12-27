@@ -209,6 +209,18 @@ impl App {
                 smooth_platform::mail::forget(&account);
                 self.set(|c| c.feeds.mail.retain(|a| *a != account));
             }
+            Act::Mic(off) => {
+                let _ = self.to.audio.send(smooth_platform::audio::Cmd::MicMute(off));
+                self.st.sound.mic_muted = Some(off);
+                self.dirty |= topic::SOUND | topic::PILL;
+            }
+            Act::Deafen(off) => {
+                if let Some(exe) = self.st.voice().map(str::to_string) {
+                    let _ = self.to.audio.send(smooth_platform::audio::Cmd::SessionMute(exe, off));
+                    self.st.voice_deaf = off;
+                    self.dirty |= topic::SOUND | topic::PILL;
+                }
+            }
             Act::Answer(yes) => {
                 if let Some(c) = self.st.call.take() {
                     self.dirty |= topic::PILL | topic::NOTES;

@@ -368,6 +368,7 @@ impl App {
         wins::watch(a.link.post(Msg::Windows));
         os::privacy::watch(a.link.post(Msg::InUse));
         os::apps::watch(a.link.post(|()| Msg::AppsChanged));
+        os::downloads::watch(a.link.post(Msg::Downloads));
         a.refresh_apps();
         a.wallpaper();
         a.power();
@@ -1176,6 +1177,14 @@ impl App {
                     }
                 }
                 self.dirty |= topic::LISTS | topic::NOTES | topic::VIEW;
+            }
+            Msg::Downloads(v) => {
+                // Coming or going changes the bar; a new number only the island.
+                if v.is_empty() != st.downloads.is_empty() {
+                    self.dirty |= topic::VIEW;
+                }
+                st.downloads = v;
+                self.dirty |= topic::DOWNLOADS;
             }
             Msg::Github(v) => {
                 st.github = v;

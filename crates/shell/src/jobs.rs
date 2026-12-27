@@ -55,6 +55,7 @@ pub enum Msg {
     Towns(Vec<Town>),
     Events(Vec<Event>),
     Github(Vec<(Date, u8, u32)>),
+    Downloads(Vec<smooth_core::downloads::Download>),
     /// The unread mail of an account, or why it could not be read.
     Mail(String, Result<Vec<smooth_core::mail::Mail>, &'static str>),
     Limits(Vec<Plan>, Found),

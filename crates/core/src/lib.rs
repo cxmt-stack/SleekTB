@@ -6,6 +6,7 @@ pub mod calls;
 pub mod codes;
 pub mod config;
 pub mod date;
+pub mod downloads;
 pub mod edit;
 pub mod feeds;
 pub mod i18n;

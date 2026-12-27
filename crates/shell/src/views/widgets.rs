@@ -34,6 +34,7 @@ pub fn size(st: &State, ctx: Ctx, w: &What) -> (f32, f32) {
             Island::Github => (400.0, 260.0),
             Island::ScreenTime => (350.0, PAD * 2.0 + 40.0 + 60.0 + 118.0 + 8.0 + 6.0 * 38.0),
             Island::Wallpaper => (440.0, 460.0f32.min(max)),
+            Island::Downloads => (380.0, PAD * 2.0 + 34.0 + st.downloads.len().max(1) as f32 * 70.0 + 44.0),
             Island::Apps => {
                 let n = st.tasks_on(ctx.monitor).len().saturating_sub(ctx.apps).max(1);
                 (n.min(5) as f32 * 84.0 + 24.0, (n.div_ceil(5) as f32 * 86.0 + 24.0).min(max))
@@ -129,6 +130,35 @@ pub fn draw(ui: &mut Ui, w: &What) {
             }
             a.cut_top(6.0);
             ui.button(a.cut_top(34.0), None, tr("Free up space"), Kind::Normal, Act::Url("ms-settings:storagesense".into()));
+        }
+        Island::Downloads => {
+            title(ui, &mut a, tr("Downloads"), "");
+            let foot = a.cut_bottom(34.0);
+            ui.button(foot, Some(g::FOLDER), tr("Open the Downloads folder"), Kind::Normal, Act::Url("shell:Downloads".into()));
+            if st.downloads.is_empty() {
+                ui.empty(a, g::DOWNLOAD, tr("Nothing on its way"), "");
+            }
+            for d in &st.downloads {
+                let r = a.cut_top(70.0).inset(0.0, 3.0);
+                ui.card(r);
+                let mut q = r.inset(12.0, 9.0);
+                let mut t = q.cut_top(20.0);
+                let size = match d.total {
+                    Some(t) => format!("{} / {}", bytes(d.done), bytes(t)),
+                    None => bytes(d.done),
+                };
+                let tail = if d.speed > 0 { format!("{size} · {}", speed(d.speed as f64)) } else { size };
+                let w = ui.p.measure(&tail, 11.5, 400).min(t.w * 0.55) + 4.0;
+                ui.right(&tail, t.cut_right(w), 11.5, 400, c.dim);
+                ui.text(&d.name, t, 13.0, 600, c.text);
+                ui.text(d.source, q.cut_top(16.0), 11.5, 400, c.faint);
+                let b = rect(q.x, q.bottom() - 6.0, q.w, 5.0);
+                ui.p.fill(b, 2.5, c.track);
+                if let Some(t) = d.total {
+                    let v = d.done as f32 / t.max(1) as f32;
+                    ui.p.fill(rect(b.x, b.y, (b.w * v).max(5.0), b.h), 2.5, c.accent);
+                }
+            }
         }
         Island::Ai => limits(ui, a),
         Island::Github => github(ui, a),

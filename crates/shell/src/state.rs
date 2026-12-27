@@ -45,6 +45,8 @@ pub enum What {
     Tip(String),
     Settings(Page),
     Welcome(u8),
+    /// A call in Discord.
+    Voice,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -211,6 +213,10 @@ pub enum Act {
     MailOpen(String),
     /// Stop reading this account, and forget its password.
     MailForget(String),
+    /// The microphone of every app off, or on again.
+    Mic(bool),
+    /// The sound of the Discord call off, or on again.
+    Deafen(bool),
     /// Take the call, which brings up the app it rings in, or put it away.
     Answer(bool),
     /// Open the apps of last time again, or not.
@@ -381,6 +387,8 @@ pub struct Shot {
 pub enum Pill {
     /// Somebody is calling.
     Call,
+    /// You are in a call in Discord.
+    Voice,
     /// Agents that wait or work, when there is nothing else to tell.
     Agents,
     Volume,
@@ -466,6 +474,10 @@ pub struct State {
     pub resume: Vec<String>,
     /// A call that is ringing.
     pub call: Option<Ringing>,
+    /// What is on its way, from the browsers, torrent programs and Steam.
+    pub downloads: Vec<smooth_core::downloads::Download>,
+    /// The sound of the Discord call was turned off from here.
+    pub voice_deaf: bool,
     /// The volume the pill shows is that of one app: its id and its program.
     pub app_volume: Option<(String, String)>,
     /// What is unread, by account, newest first.
@@ -566,6 +578,8 @@ impl State {
             resume: vec![],
             call: None,
             app_volume: None,
+            voice_deaf: false,
+            downloads: vec![],
             mail: BTreeMap::new(),
             mail_trouble: BTreeMap::new(),
             stash: Default::default(),
@@ -687,6 +701,8 @@ impl State {
             Pill::Toast
         } else if self.code.as_ref().is_some_and(|c| c.until > now) {
             Pill::Code
+        } else if self.voice().is_some() {
+            Pill::Voice
         } else if !self.resume.is_empty() {
             Pill::Resume
         } else if self.timer.is_some() {
@@ -702,6 +718,18 @@ impl State {
         } else {
             Pill::Idle
         }
+    }
+    /// Discord, while it uses the microphone: the path of its program.
+    pub fn voice(&self) -> Option<&str> {
+        self.in_use.microphone.iter().find(|p| p.to_lowercase().ends_with("\\discord.exe") || p.to_lowercase().ends_with("discord.exe")).map(String::as_str)
+    }
+    /// The app on the bar that the call is in.
+    pub fn voice_app(&self) -> Option<String> {
+        let exe = self.voice()?;
+        self.wins.iter().find(|w| w.exe.eq_ignore_ascii_case(exe)).and_then(|w| self.owner.get(&w.hwnd).cloned())
+    }
+    pub fn voice_icon(&self, exe: &str) -> IconRef {
+        self.voice_app().map_or(IconRef::File(exe.to_string()), IconRef::App)
     }
     /// T3 Code, if it is installed.
     pub fn t3(&self) -> Option<&os::apps::App> {

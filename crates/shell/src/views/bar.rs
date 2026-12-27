@@ -130,6 +130,7 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
             Pill::Shot => (tr("Screenshot").into(), Act::Open(What::Shot)),
             Pill::Code => (format!("{}: {}", tr("Copy"), st.code.as_ref()?.digits), Act::CopyCode),
             Pill::Resume => (tr("Pick up where you left off?").into(), Act::Resume(true)),
+            Pill::Voice => (tr("Call in Discord").into(), Act::Toggle(What::Voice)),
             Pill::Call => (tr("{} is calling").replace("{}", &st.call.as_ref()?.who), Act::Answer(true)),
             Pill::Media => (st.track.as_ref().map(|t| format!("{} – {}", t.title, t.artist))?, Act::Toggle(What::Home)),
             _ => (tr("Home").to_string(), Act::Toggle(What::Home)),
@@ -142,6 +143,7 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
         Island::Github => w("GitHub"),
         Island::ScreenTime => w("Screen time"),
         Island::Wallpaper => w("Wallpaper"),
+        Island::Downloads => w("Downloads"),
         Island::ShowDesktop => Some((super::settings::island_name(i).into(), Act::ShowDesktop)),
         Island::Status | Island::Apps | Island::Tray => None,
     }
@@ -270,6 +272,30 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
         Island::Pill => return pill(f, st),
         Island::Apps => return apps(f, st, ctx),
         Island::Tray => return tray(f, st, ctx),
+        Island::Downloads => {
+            // Nothing on its way: no island at all.
+            if st.downloads.is_empty() {
+                return;
+            }
+            let v = smooth_core::downloads::progress(&st.downloads);
+            let speed_all: u64 = st.downloads.iter().map(|d| d.speed).sum();
+            f.gap(9.0);
+            f.add(26.0, |ui, r| {
+                ui.p.ring(r.cx(), r.cy(), 11.5, 2.6, v.unwrap_or(1.0), if v.is_some() { c.accent } else { c.accent.alpha(0.4) }, c.track);
+                ui.p.icon(g::DOWNLOAD, r, 10.0, c.text);
+            });
+            f.gap(7.0);
+            let n = st.downloads.len();
+            let line = match v {
+                Some(v) => percent(v),
+                None => speed(speed_all as f64),
+            };
+            f.sized(&line, "100%", 12.5, 600, c.text);
+            if n > 1 {
+                f.gap(6.0);
+                f.text(&format!("×{n}"), 11.5, 400, c.dim);
+            }
+        }
         Island::ShowDesktop => return f.add(H, |ui, r| ui.p.icon(g::SCREEN, r, 18.0, c.text)),
         Island::Status => {
             f.gap(6.0);
@@ -728,6 +754,29 @@ fn pill(f: &mut Flow, st: &State) {
                     ui.spot(b, label, 16.0, Act::Answer(yes));
                 });
                 f.gap(6.0);
+            }
+            f.gap(8.0);
+        }
+        Pill::Voice => {
+            let Some(exe) = st.voice() else { return };
+            let icon = st.voice_icon(exe);
+            f.gap(12.0);
+            f.add(24.0, |ui, r| ui.picture(&icon, r.center(22.0, 22.0)));
+            f.gap(9.0);
+            f.text(tr("In a call"), 12.5, 600, c.text);
+            f.gap(10.0);
+            let mic_off = st.sound.mic_muted == Some(true);
+            for (gl, label, off, act) in [
+                (if mic_off { g::MUTE } else { g::MIC }, tr("Microphone"), mic_off, Act::Mic(!mic_off)),
+                (if st.voice_deaf { g::MUTE } else { g::HEADPHONES }, tr("Sound of the call"), st.voice_deaf, Act::Deafen(!st.voice_deaf)),
+            ] {
+                f.add(30.0, |ui, r| {
+                    let b = r.center(28.0, 28.0);
+                    ui.p.circle(b.cx(), b.cy(), 14.0, if off { c.bad } else { c.track });
+                    ui.p.icon(gl, b, 12.0, if off { smooth_core::color::Color::WHITE } else { c.text });
+                    ui.spot(b, label, 14.0, act).role = crate::ui::Role::Toggle(!off);
+                });
+                f.gap(4.0);
             }
             f.gap(8.0);
         }

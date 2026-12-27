@@ -34,6 +34,8 @@ pub struct Sound {
     pub device: String,
     pub devices: Vec<Device>,
     pub sessions: Vec<Session>,
+    /// Whether the microphone used for calls is muted; `None` without one.
+    pub mic_muted: Option<bool>,
 }
 #[derive(Clone, Debug)]
 pub enum Cmd {
@@ -45,6 +47,8 @@ pub enum Cmd {
     Device(String),
     Session(String, f32),
     SessionMute(String, bool),
+    /// Mute or unmute the microphone used for calls, for every program.
+    MicMute(bool),
     /// Keep the per-app list fresh; only while someone is looking at it.
     Watch(bool),
 }
@@ -293,9 +297,15 @@ pub fn start(post: Post<Sound>) -> Sender<Cmd> {
                     }
                 }
                 Cmd::Watch(w) => watch = *w,
+                Cmd::MicMute(m) => {
+                    if let Ok(v) = e.GetDefaultAudioEndpoint(eCapture, eCommunications).and_then(|d| d.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None)) {
+                        let _ = v.SetMute(*m, std::ptr::null());
+                    }
+                }
                 _ => {}
             }
             let mut now = Sound { device: id, devices: devices(&e).unwrap_or_default(), ..Default::default() };
+            now.mic_muted = e.GetDefaultAudioEndpoint(eCapture, eCommunications).and_then(|d| d.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None)).and_then(|v| v.GetMute()).ok().map(|m| m.as_bool());
             if let Some((d, v, _)) = &open {
                 now.volume = v.GetMasterVolumeLevelScalar().unwrap_or(0.0);
                 now.muted = v.GetMute().is_ok_and(|m| m.as_bool());

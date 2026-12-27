@@ -106,6 +106,8 @@ pub enum Island {
     Wallpaper,
     Tray,
     ShowDesktop,
+    /// What is being downloaded; only there while something is.
+    Downloads,
 }
 
 impl Island {
@@ -123,6 +125,7 @@ impl Island {
         Island::Wallpaper,
         Island::Tray,
         Island::ShowDesktop,
+        Island::Downloads,
     ];
     /// The pill and the apps are the bar itself; the rest can be switched off.
     pub fn fixed(self) -> bool {
@@ -238,6 +241,8 @@ pub struct Bar {
     pub start_pins: Option<Vec<String>>,
     /// Persistent notification icon identities, in the order they were pinned.
     pub tray_pins: Vec<String>,
+    /// The downloads island was put on the bar once; taking it off is up to the user afterwards.
+    pub downloads_placed: bool,
 }
 
 impl Bar {
@@ -379,7 +384,7 @@ impl Default for Bar {
         use Island::*;
         Self {
             edge: Edge::Bottom,
-            order: vec![Disk, Memory, Cpu, Status, Pill, Apps, Ai],
+            order: vec![Disk, Memory, Cpu, Downloads, Status, Pill, Apps, Ai],
             all_screens: true,
             apps_on: AppsOn::Everywhere,
             floating_panels: false,
@@ -396,6 +401,7 @@ impl Default for Bar {
             icons: BTreeMap::new(),
             start_pins: None,
             tray_pins: vec![],
+            downloads_placed: false,
         }
     }
 }
@@ -485,6 +491,13 @@ impl Config {
         self.home.notifications || self.alerts.in_pill || self.alerts.codes
     }
     pub fn repair(&mut self) {
+        if !self.bar.downloads_placed {
+            self.bar.downloads_placed = true;
+            if !self.bar.order.contains(&Island::Downloads) {
+                let at = self.bar.order.iter().position(|i| *i == Island::Status).unwrap_or(0);
+                self.bar.order.insert(at, Island::Downloads);
+            }
+        }
         // Always nine places, one for each key.
         let all = Spaces::default().list;
         self.spaces.list.truncate(9);

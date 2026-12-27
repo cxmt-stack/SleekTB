@@ -211,6 +211,8 @@ pub struct Look {
     pub dials: bool,
     /// How Alt+Tab shows the windows.
     pub switcher: SwitcherStyle,
+    /// White pointers of our own while Smooth runs.
+    pub pointers: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -376,6 +378,7 @@ impl Default for Look {
             album_colour: true,
             dials: false,
             switcher: SwitcherStyle::Grid,
+            pointers: false,
         }
     }
 }

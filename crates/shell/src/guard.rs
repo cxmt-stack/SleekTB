@@ -41,9 +41,10 @@ pub fn watch(pid: u32) {
         let _ = CloseHandle(p);
         (code, util::now() - started)
     };
-    // The next copy may be there already. It looks after the taskbar itself.
+    // The next copy may be there already. It looks after the taskbar itself, and the pointers.
     if !running() {
         taskbar::restore();
+        smooth_platform::cursor::restore();
     }
     let second = Duration::from_secs(1);
     std::thread::sleep(second * 2);

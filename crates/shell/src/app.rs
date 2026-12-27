@@ -369,6 +369,9 @@ impl App {
         os::privacy::watch(a.link.post(Msg::InUse));
         os::apps::watch(a.link.post(|()| Msg::AppsChanged));
         os::downloads::watch(a.link.post(Msg::Downloads));
+        if a.st.cfg.look.pointers && !a.run.hands_off {
+            os::cursor::apply();
+        }
         a.refresh_apps();
         a.wallpaper();
         a.power();
@@ -2295,6 +2298,13 @@ impl App {
         }
         self.unsaved.config = true;
         self.after(Tick::Save, 400);
+        if was.look.pointers != now.look.pointers {
+            if now.look.pointers {
+                os::cursor::apply();
+            } else {
+                os::cursor::restore();
+            }
+        }
         if was.bar.tiling != now.bar.tiling {
             self.tiled.clear();
             self.after(Tick::Windows, 40);
@@ -2415,6 +2425,9 @@ impl App {
         self.screen_time();
         self.save();
         audio::stop_listening();
+        if self.st.cfg.look.pointers {
+            os::cursor::restore();
+        }
         keys::stop();
         tray::stop();
         self.screens.clear();

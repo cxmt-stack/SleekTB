@@ -235,6 +235,7 @@ fn rows(l: &mut List, p: Page) {
                 picks!(cfg.look.switcher, look.switcher; tr("Grid") => SwitcherStyle::Grid, tr("Ribbon") => SwitcherStyle::Ribbon, tr("Carousel") => SwitcherStyle::Carousel, tr("List") => SwitcherStyle::List, tr("Map") => SwitcherStyle::Map, tr("Icons") => SwitcherStyle::Icons),
             );
             l.pick(tr("Volume and brightness"), tr("Glow: dials you read at a glance"), picks!(cfg.look.dials, look.dials; tr("Sliders") => false, tr("Glow") => true));
+            l.toggle(tr("White pointers"), tr("A set drawn to go with the bar; yours come back when Smooth closes"), cfg.look.pointers, |c| c.look.pointers ^= true);
             l.field(tr("Typeface"), tr("Name of an installed font; empty for the system one"), Field::Font, "Segoe UI");
             l.section(tr("Motion"));
             l.pick(tr("Character"), "", picks!(cfg.look.style, look.style; tr("Springy") => MotionStyle::Springy, tr("Calm") => MotionStyle::Calm));

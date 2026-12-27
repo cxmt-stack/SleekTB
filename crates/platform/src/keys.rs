@@ -35,6 +35,10 @@ pub enum Key {
     Mute,
     /// A shortcut that belongs to Windows, but Windows did not get to see it. With Shift?
     Native(u16, bool),
+    /// Win+Alt+0…9: a workspace; 0 is the one of yesterday.
+    Space(usize),
+    /// Ctrl+Alt+G: windows share the screen now.
+    Tile,
 }
 
 /// Handle standalone Win while leaving Win combinations to Windows.
@@ -260,12 +264,23 @@ impl Machine {
         if on.win && v == VK_ESCAPE && !self.win && !self.alt && !self.shift && (self.down[VK_LCONTROL.0 as usize] || self.down[VK_RCONTROL.0 as usize]) {
             return Verdict { swallow: true, mask: false, key: (down && !was).then_some(Key::Win) };
         }
+        let ctrl_held = self.down[VK_LCONTROL.0 as usize] || self.down[VK_RCONTROL.0 as usize];
+        // Ctrl+Alt+G; AltGr is Ctrl and Alt as well, so only the left Alt counts, or a G with AltGr could not be typed.
+        if on.win && !self.win && self.alt && ctrl_held && !self.shift && vk == 0x47 && self.down[VK_LMENU.0 as usize] && !on.switching {
+            self.alt_kept = true;
+            return Verdict { swallow: true, mask: false, key: (down && !was).then_some(Key::Tile) };
+        }
         if on.switching && self.alt {
             self.alt_kept = true;
             return Verdict { swallow: true, mask: false, key: down.then_some(Key::SwitchKey(vk)) };
         }
         if self.win {
             let ctrl = self.down[VK_LCONTROL.0 as usize] || self.down[VK_RCONTROL.0 as usize];
+            if on.win && self.alt && !ctrl && !self.shift && (0x30..=0x39).contains(&vk) {
+                self.kept = true;
+                self.alt_kept = true;
+                return Verdict { swallow: true, mask: down && !was, key: (down && !was).then_some(Key::Space(vk as usize - 0x30)) };
+            }
             if !self.alt && ctrl && !self.shift && vk == 0x56 && on.win {
                 self.kept = true;
                 return Verdict { swallow: true, mask: down && !was, key: (down && !was).then_some(Key::Sound) };
@@ -575,6 +590,23 @@ mod tests {
         ] {
             assert!(run(&mut Machine::default(), &on, keys).iter().all(|v| *v == Verdict::default()));
         }
+    }
+    #[test]
+    fn spaces_and_tiling() {
+        let mut m = Machine::default();
+        let v = run(&mut m, &ALL, &[(LWIN, true), (ALT, true), (0x33, true), (0x33, true), (0x33, false), (ALT, false), (LWIN, false)]);
+        assert_eq!(v[2].key, Some(Key::Space(3)));
+        assert!(v[2].swallow && v[3].swallow && v[3].key.is_none(), "a repeat opens nothing");
+        let v = run(&mut Machine::default(), &ALL, &[(LWIN, true), (ALT, true), (0x30, true)]);
+        assert_eq!(v[2].key, Some(Key::Space(0)));
+        const CTRL: u16 = VK_LCONTROL.0;
+        let v = run(&mut Machine::default(), &ALL, &[(CTRL, true), (ALT, true), (0x47, true), (0x47, false)]);
+        assert_eq!(v[2], Verdict { swallow: true, mask: false, key: Some(Key::Tile) });
+        // AltGr+G types a letter in some layouts.
+        let v = run(&mut Machine::default(), &ALL, &[(CTRL, true), (VK_RMENU.0, true), (0x47, true)]);
+        assert_eq!(v[2].key, None);
+        let off = On { win: false, ..ALL };
+        assert_eq!(run(&mut Machine::default(), &off, &[(CTRL, true), (ALT, true), (0x47, true)])[2].key, None);
     }
     #[test]
     fn alt_tab() {

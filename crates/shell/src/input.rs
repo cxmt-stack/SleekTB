@@ -608,6 +608,28 @@ impl App {
         let (x, y) = self.screens[n].desktop_point(sx, sy);
         let Some((slot, _)) = self.screens[n].hit(&self.st, x, y) else { return };
         let bar = matches!(self.screens[n].surface(slot).map(|s| &s.what), Some(What::Island(Island::Pill | Island::Status)));
+        // Over an app that plays: only its volume moves.
+        let app = match self.screens[n].hit(&self.st, x, y).and_then(|(s, p)| Some(self.screens[n].spot(s, p?)?.0.act.clone())) {
+            Some(Act::App(id) | Act::Windows(id)) if matches!(self.screens[n].surface(slot).map(|s| &s.what), Some(What::Island(Island::Apps))) => Some(id),
+            _ => None,
+        };
+        if let Some(exe) = app.as_ref().and_then(|id| self.playing_exe(id)) {
+            self.turned += delta;
+            let steps = self.turned / 60;
+            if steps != 0 {
+                self.turned -= steps * 60;
+                let mut v = 0.0;
+                for x in self.st.sound.sessions.iter_mut().filter(|x| x.exe.eq_ignore_ascii_case(&exe)) {
+                    x.volume = (x.volume + steps as f32 / 50.0).clamp(0.0, 1.0);
+                    v = x.volume;
+                }
+                let _ = self.to.audio.send(audio::Cmd::Session(exe.clone(), v));
+                self.st.app_volume = app.map(|id| (id, exe));
+                self.st.volume_until = Some(Instant::now() + Duration::from_millis(1500));
+                self.dirty |= topic::SOUND | topic::PILL;
+            }
+            return;
+        }
         if bar {
             // Fine wheels send many small steps.
             self.turned += delta;
@@ -626,8 +648,16 @@ impl App {
         self.point(n, Some((x, y)));
         self.point_clip();
     }
+    /// The program of an app that has a sound session of its own, playing ones first.
+    fn playing_exe(&self, id: &str) -> Option<String> {
+        let exes: Vec<&str> = self.st.wins.iter().filter(|w| self.st.owner.get(&w.hwnd).is_some_and(|o| o == id)).map(|w| w.exe.as_str()).collect();
+        let mine = |s: &&smooth_platform::audio::Session| exes.iter().any(|e| e.eq_ignore_ascii_case(&s.exe));
+        let ss = &self.st.sound.sessions;
+        ss.iter().filter(mine).find(|s| s.playing).or(ss.iter().find(mine)).map(|s| s.exe.clone())
+    }
     /// Louder or quieter, and show how much.
     pub fn volume(&mut self, steps: i32) {
+        self.st.app_volume = None;
         let _ = self.to.audio.send(audio::Cmd::Step(steps));
         self.st.sound.volume = (self.st.sound.volume + steps as f32 / 100.0).clamp(0.0, 1.0);
         if steps > 0 {
@@ -1080,6 +1110,7 @@ impl App {
                     self.windows();
                     self.switch_all = self.st.wins.iter().map(|w| w.hwnd).collect();
                     self.st.switch = self.switch_all.clone();
+                    self.st.switch_places = self.switch_all.iter().filter_map(|h| Some((*h, wins::share(*h)?))).collect();
                     self.st.selected = 0;
                     self.st.drafts.remove(&Field::Filter);
                     // A quick press switches at once, without showing anything.
@@ -1088,6 +1119,8 @@ impl App {
                 self.choose(if back { -1 } else { 1 });
             }
             Key::Native(k, shift) => self.native(VIRTUAL_KEY(k), shift),
+            Key::Space(n) => self.act(Act::Space(n), self.keyboard()),
+            Key::Tile => self.tile_now(),
             Key::SwitchKey(k) => self.switch_key(VIRTUAL_KEY(k)),
             Key::SwitchDone => {
                 let to = self.st.switch.get(self.st.selected).copied();

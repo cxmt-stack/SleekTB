@@ -337,20 +337,54 @@ pub fn tile(monitor: isize, list: &[isize], gap: f32) {
         let gap = gap * x as f32 / 96.0;
         let places = smooth_core::tile::grid(from(i.rcWork), list.len(), gap);
         for (&h, seen) in list.iter().zip(places) {
-            let w = hwnd(h);
-            if IsZoomed(w).as_bool() {
-                let _ = ShowWindowAsync(w, SW_RESTORE);
-            }
-            // The invisible edges that are there to be grabbed lie outside what is seen.
-            let (mut r, mut q) = (RECT::default(), RECT::default());
-            let mut edges = [0.0f32; 4];
-            if GetWindowRect(w, &mut r).is_ok() && DwmGetWindowAttribute(w, DWMWA_EXTENDED_FRAME_BOUNDS, &mut q as *mut _ as _, size_of::<RECT>() as u32).is_ok() {
-                edges = [q.left - r.left, q.top - r.top, r.right - q.right, r.bottom - q.bottom].map(|e| e.max(0) as f32);
-            }
-            let [l, t, rr, b] = edges;
-            let p = rect(seen.x - l, seen.y - t, seen.w + l + rr, seen.h + t + b);
-            let _ = SetWindowPos(w, None, p.x as i32, p.y as i32, p.w as i32, p.h as i32, SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
+            put(h, seen);
         }
+    }
+}
+
+/// What is seen of a window on the desktop, without its invisible edges.
+pub fn seen(h: isize) -> Option<Rect> {
+    unsafe {
+        let w = hwnd(h);
+        if IsIconic(w).as_bool() {
+            return None;
+        }
+        let mut q = RECT::default();
+        DwmGetWindowAttribute(w, DWMWA_EXTENDED_FRAME_BOUNDS, &mut q as *mut _ as _, size_of::<RECT>() as u32).ok()?;
+        Some(from(q))
+    }
+}
+
+/// Where a window is on its screen, as parts of the screen: left, top, width, height.
+pub fn share(h: isize) -> Option<(f32, f32, f32, f32)> {
+    unsafe {
+        let w = hwnd(h);
+        let mut i = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+        if !GetMonitorInfoW(MonitorFromWindow(w, MONITOR_DEFAULTTONEAREST), &mut i).as_bool() {
+            return None;
+        }
+        let m = from(i.rcMonitor);
+        let r = seen(h)?;
+        Some(((r.x - m.x) / m.w, (r.y - m.y) / m.h, r.w / m.w, r.h / m.h))
+    }
+}
+
+/// Puts a window so that what is seen of it is `seen`. A maximised one is restored first.
+pub fn put(h: isize, seen: Rect) {
+    unsafe {
+        let w = hwnd(h);
+        if IsZoomed(w).as_bool() {
+            let _ = ShowWindowAsync(w, SW_RESTORE);
+        }
+        // The invisible edges that are there to be grabbed lie outside what is seen.
+        let (mut r, mut q) = (RECT::default(), RECT::default());
+        let mut edges = [0.0f32; 4];
+        if GetWindowRect(w, &mut r).is_ok() && DwmGetWindowAttribute(w, DWMWA_EXTENDED_FRAME_BOUNDS, &mut q as *mut _ as _, size_of::<RECT>() as u32).is_ok() {
+            edges = [q.left - r.left, q.top - r.top, r.right - q.right, r.bottom - q.bottom].map(|e| e.max(0) as f32);
+        }
+        let [l, t, rr, b] = edges;
+        let p = rect(seen.x - l, seen.y - t, seen.w + l + rr, seen.h + t + b);
+        let _ = SetWindowPos(w, None, p.x as i32, p.y as i32, p.w as i32, p.h as i32, SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
     }
 }
 fn id_of(m: HMONITOR) -> isize {

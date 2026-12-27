@@ -52,6 +52,7 @@ choice!(
 choice!(Glass { Live, Wallpaper, Solid });
 choice!(Theme { Dark, Light, Auto });
 choice!(MotionStyle { Springy, Calm });
+choice!(SwitcherStyle { Grid, Ribbon, Carousel, List, Map, Icons });
 choice!(MotionSpeed { Normal, Relaxed, Snappy });
 choice!(Clock { Auto, H24, H12 });
 choice!(Units { Celsius, Fahrenheit });
@@ -142,6 +143,31 @@ pub struct Config {
     pub games: Games,
     pub feeds: Feeds,
     pub ai: Ai,
+    pub spaces: Spaces,
+}
+
+/// Sets of apps that open together with Win+Alt+1…9.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Spaces {
+    pub list: Vec<Space>,
+}
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Space {
+    pub name: String,
+    /// App ids, in the order they open and are arranged.
+    pub apps: Vec<String>,
+    /// Notifications stay quiet while it is open.
+    pub quiet: bool,
+    /// Its windows share the screen once they are there.
+    pub arrange: bool,
+}
+impl Default for Spaces {
+    fn default() -> Self {
+        let names = ["Work", "Games", "Code", "Create", "Study", "Music", "Web", "Evening", "Nine"];
+        Spaces { list: names.iter().map(|n| Space { name: n.to_string(), arrange: true, ..Default::default() }).collect() }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -180,6 +206,8 @@ pub struct Look {
     pub album_colour: bool,
     /// Volume and brightness as glowing dials you read at a glance, instead of sliders.
     pub dials: bool,
+    /// How Alt+Tab shows the windows.
+    pub switcher: SwitcherStyle,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -342,6 +370,7 @@ impl Default for Look {
             marquee: true,
             album_colour: true,
             dials: false,
+            switcher: SwitcherStyle::Grid,
         }
     }
 }
@@ -446,6 +475,7 @@ impl Config {
             games: section(&t, "games"),
             feeds: section(&t, "feeds"),
             ai: section(&t, "ai"),
+            spaces: section(&t, "spaces"),
         };
         c.repair();
         c
@@ -455,6 +485,11 @@ impl Config {
         self.home.notifications || self.alerts.in_pill || self.alerts.codes
     }
     pub fn repair(&mut self) {
+        // Always nine places, one for each key.
+        let all = Spaces::default().list;
+        self.spaces.list.truncate(9);
+        let n = self.spaces.list.len();
+        self.spaces.list.extend(all.into_iter().skip(n));
         // A language this version does not have, from a newer one or a typo, follows the system.
         if crate::i18n::find(&self.general.language).is_none() {
             self.general.language = crate::i18n::AUTO.into();

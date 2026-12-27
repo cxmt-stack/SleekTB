@@ -224,12 +224,45 @@ impl App {
                 self.dirty |= topic::PILL;
                 if yes {
                     self.close(false);
-                    for id in list {
-                        util::thread("launch", move || {
-                            apps::launch(&id, false);
-                        });
-                    }
+                    self.reopen(list, true);
                 }
+            }
+            Act::Space(0) => {
+                self.st.resume.clear();
+                self.dirty |= topic::PILL;
+                let running: Vec<String> = self.st.tasks.iter().filter(|t| !t.windows.is_empty()).map(|t| t.id.clone()).collect();
+                let list = self.st.session.missing(&running);
+                if list.is_empty() {
+                    self.say(tr("Everything from last time is open"), "");
+                } else {
+                    self.reopen(list, true);
+                }
+            }
+            Act::Space(n) => {
+                let Some(s) = self.st.cfg.spaces.list.get(n - 1).cloned() else { return };
+                if s.apps.is_empty() {
+                    self.say(&s.name, &tr("Nothing in it yet. Settings → Workspaces keeps what is open"));
+                    return;
+                }
+                self.close(false);
+                if s.arrange {
+                    self.tiled.clear();
+                    self.arranging = Some(Instant::now() + Duration::from_secs(20));
+                }
+                if s.quiet && !self.st.cfg.alerts.do_not_disturb {
+                    self.set(|c| c.alerts.do_not_disturb = true);
+                }
+                self.say(&s.name, if s.quiet { tr("Opening, notifications are quiet") } else { tr("Opening") });
+                self.reopen(s.apps, false);
+                self.after(Tick::Windows, 40);
+            }
+            Act::SpaceSave(n) => {
+                let open: Vec<String> = self.st.tasks.iter().filter(|t| !t.windows.is_empty()).map(|t| t.id.clone()).collect();
+                self.set(|c| {
+                    if let Some(s) = c.spaces.list.get_mut(n - 1) {
+                        s.apps = open;
+                    }
+                });
             }
             Act::Key(k) => {
                 let line = self.st.draft(Field::Calc).to_string();

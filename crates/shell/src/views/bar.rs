@@ -762,9 +762,17 @@ fn pill(f: &mut Flow, st: &State) {
             f.gap(8.0);
         }
         Pill::Volume => {
-            let v = if st.sound.muted { 0.0 } else { st.sound.volume };
+            let one = st.app_volume.as_ref().and_then(|(id, exe)| Some((id, st.sound.sessions.iter().find(|s| s.exe.eq_ignore_ascii_case(exe))?)));
+            let v = match one {
+                Some((_, s)) => s.volume,
+                None if st.sound.muted => 0.0,
+                None => st.sound.volume,
+            };
             f.gap(16.0);
-            f.icon(volume_glyph(st), 16.0, c.text);
+            match one {
+                Some((id, _)) => f.add(20.0, |ui, r| ui.picture(&IconRef::App(id.clone()), r.center(20.0, 20.0))),
+                None => f.icon(volume_glyph(st), 16.0, c.text),
+            }
             f.gap(12.0);
             f.add(130.0, |ui, r| {
                 let b = rect(r.x, r.cy() - 3.0, r.w, 6.0);

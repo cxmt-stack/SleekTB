@@ -26,6 +26,7 @@ fn page(p: Page) -> (char, &'static str) {
         Page::Search => (g::SEARCH, tr("Start and search")),
         Page::Alerts => (g::BELL, tr("Notifications")),
         Page::Keys => (g::KEYBOARD, tr("Shortcuts")),
+        Page::Spaces => (g::TILE, tr("Workspaces")),
         Page::Ai => (g::BOLT, tr("AI limits")),
         Page::Feeds => (g::GLOBE, tr("Weather and accounts")),
         Page::Privacy => (g::SHIELD, tr("Privacy")),
@@ -227,6 +228,11 @@ fn rows(l: &mut List, p: Page) {
                 l.ui.slider(r, (cfg.look.tint - 0.3) / 0.65, None, tr("Tint"), Slide::Tint);
             }
             accent(l);
+            l.pick(
+                tr("Alt+Tab"),
+                tr("How the windows are shown"),
+                picks!(cfg.look.switcher, look.switcher; tr("Grid") => SwitcherStyle::Grid, tr("Ribbon") => SwitcherStyle::Ribbon, tr("Carousel") => SwitcherStyle::Carousel, tr("List") => SwitcherStyle::List, tr("Map") => SwitcherStyle::Map, tr("Icons") => SwitcherStyle::Icons),
+            );
             l.pick(tr("Volume and brightness"), tr("Glow: dials you read at a glance"), picks!(cfg.look.dials, look.dials; tr("Sliders") => false, tr("Glow") => true));
             l.field(tr("Typeface"), tr("Name of an installed font; empty for the system one"), Field::Font, "Segoe UI");
             l.section(tr("Motion"));
@@ -337,6 +343,29 @@ fn rows(l: &mut List, p: Page) {
                 l.button(tr("Windows is not sharing notifications"), tr("Allow access in Windows settings"), tr("Open settings"), Act::Url("ms-settings:privacy-notifications".into()));
             }
             l.button(tr("Windows shows its own banners too"), tr("You can switch them off there"), tr("Open settings"), Act::Url("ms-settings:notifications".into()));
+        }
+        Page::Spaces => {
+            l.section(tr("Yesterday"));
+            l.button(tr("Everything from last time"), tr("Win+Alt+0 opens the apps that were open, each where it was"), tr("Open"), Act::Space(0));
+            l.section(tr("Workspaces"));
+            l.note(tr("Open the apps you want together, then keep them here. Win+Alt and the number opens the whole set, already arranged."));
+            for (i, s) in cfg.spaces.list.iter().enumerate() {
+                let n = i + 1;
+                let names: Vec<String> = s.apps.iter().take(4).map(|a| st.app_name(a)).collect();
+                let sub = if s.apps.is_empty() {
+                    format!("Win+Alt+{n} · {}", tr("Empty"))
+                } else {
+                    let more = if s.apps.len() > 4 { format!(" +{}", s.apps.len() - 4) } else { String::new() };
+                    format!("Win+Alt+{n} · {}{more}", names.join(", "))
+                };
+                l.button(&s.name, &sub, tr("Keep what is open"), Act::SpaceSave(n));
+                if !s.apps.is_empty() {
+                    l.switch(tr("Quiet notifications"), tr("While this workspace is open"), s.quiet, Act::Set(Rc::new(move |c| c.spaces.list[i].quiet ^= true)));
+                    l.switch(tr("Arrange its windows"), "", s.arrange, Act::Set(Rc::new(move |c| c.spaces.list[i].arrange ^= true)));
+                }
+            }
+            l.section(tr("Tiling"));
+            l.note(tr("Ctrl+Alt+G makes the open windows share the screen at once."));
         }
         Page::Keys => {
             l.section(tr("Taken over from Windows"));

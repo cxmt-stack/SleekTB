@@ -115,6 +115,24 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
                 What::Settings(Page::Feeds)
             }
         }
+        n if n.starts_with("switcher-") => {
+            use smooth_core::config::SwitcherStyle as S;
+            st.cfg.look.switcher = match &n[9..] {
+                "ribbon" => S::Ribbon,
+                "carousel" => S::Carousel,
+                "list" => S::List,
+                "map" => S::Map,
+                "icons" => S::Icons,
+                _ => S::Grid,
+            };
+            let hw: Vec<isize> = st.switch.clone();
+            for (k, h) in hw.iter().enumerate() {
+                let f = k as f32;
+                st.switch_places.insert(*h, ((0.05 + f * 0.13) % 0.7, 0.05 + (f * 0.17) % 0.5, 0.42, 0.45));
+            }
+            st.selected = 2.min(st.switch.len().saturating_sub(1));
+            What::Switcher
+        }
         "jot" => {
             st.tab = Tab::Write;
             What::Home

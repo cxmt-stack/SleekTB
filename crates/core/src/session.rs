@@ -8,6 +8,8 @@ pub struct Session {
     pub apps: Vec<String>,
     /// When it was written down, in seconds since 1970.
     pub at: i64,
+    /// Where the first window of each app was: left, top, width, height, as seen on the desktop.
+    pub places: std::collections::BTreeMap<String, [i32; 4]>,
 }
 
 /// At most this many apps are opened again.
@@ -29,6 +31,11 @@ impl Session {
             self.apps = apps;
             self.at = utc;
         }
+    }
+
+    /// The apps of last time that are not open now, whenever it is asked for.
+    pub fn missing(&self, running: &[String]) -> Vec<String> {
+        self.apps.iter().filter(|a| !running.contains(a)).cloned().collect()
     }
 
     /// What to offer when Smooth starts at `utc` with `running` already open: the apps of last time that
@@ -65,6 +72,7 @@ mod tests {
         let later = 1000 + AWAY_HOURS * 3600;
         assert_eq!(k.offer(later, &s(&["chrome"])), s(&["code", "blender"]));
         assert!(k.offer(later, &s(&["chrome", "code"])).is_empty(), "one is not worth asking");
+        assert_eq!(k.missing(&s(&["chrome"])), s(&["code", "blender"]));
         k.record((0..30).map(|i| i.to_string()), 9);
         assert_eq!(k.apps.len(), MOST);
     }

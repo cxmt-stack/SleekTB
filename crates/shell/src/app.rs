@@ -162,6 +162,10 @@ pub struct App {
     pub tiled: HashMap<isize, Vec<isize>>,
     /// The apps of last time were offered already.
     pub offered: bool,
+    /// Where the next window of an app goes, until when.
+    pub placing: HashMap<String, (smooth_core::Rect, Instant)>,
+    /// A workspace is opening: its windows are arranged as they come, until then.
+    pub arranging: Option<Instant>,
     pub gfx: Rc<Gfx>,
     pub st: State,
     pub motion: Motion,
@@ -290,6 +294,8 @@ impl App {
         let mut a = App {
             tiled: HashMap::new(),
             offered: false,
+            placing: HashMap::new(),
+            arranging: None,
             gfx,
             st,
             motion: Motion::default(),
@@ -1469,17 +1475,58 @@ impl App {
             }
         }
         let st = &mut self.st;
-        let was = st.session.apps.clone();
+        let was = (st.session.apps.clone(), st.session.places.clone());
         st.session.record(open, crate::views::bar::utc(st));
-        if st.session.apps != was {
+        for t in st.tasks.iter().filter(|t| !t.pinned || !t.windows.is_empty()) {
+            if let Some(r) = t.windows.first().and_then(|h| wins::seen(*h)) {
+                st.session.places.insert(t.id.clone(), [r.x as i32, r.y as i32, r.w as i32, r.h as i32]);
+            }
+        }
+        if (&st.session.apps, &st.session.places) != (&was.0, &was.1) {
             self.unsaved.session = true;
             self.after(Tick::Save, 5000);
         }
     }
 
+    /// New windows of apps that are being opened again go where they were.
+    fn place(&mut self, fresh: &[isize]) {
+        let now = Instant::now();
+        self.placing.retain(|_, (_, until)| *until > now);
+        for h in fresh {
+            let Some(id) = self.st.owner.get(h) else { continue };
+            if let Some((r, _)) = self.placing.remove(id) {
+                wins::put(*h, r);
+            }
+        }
+    }
+
+    /// Opens apps that are not open yet; those of last time go where they were.
+    pub fn reopen(&mut self, ids: Vec<String>, places: bool) {
+        let until = Instant::now() + Duration::from_secs(60);
+        for id in ids {
+            if self.st.tasks.iter().any(|t| t.id == id && !t.windows.is_empty()) {
+                continue;
+            }
+            if let Some([x, y, w, h]) = self.st.session.places.get(&id).filter(|_| places) {
+                self.placing.insert(id.clone(), (smooth_core::rect(*x as f32, *y as f32, *w as f32, *h as f32), until));
+            }
+            util::thread("launch", move || {
+                smooth_platform::apps::launch(&id, false);
+            });
+        }
+    }
+
+    /// Ctrl+Alt+G: every screen is arranged now, whatever the setting.
+    pub fn tile_now(&mut self) {
+        self.tiled.clear();
+        self.arranging = Some(Instant::now() + Duration::from_millis(300));
+        self.tile();
+    }
+
     /// With tiling on, every screen whose windows changed is arranged again.
     pub fn tile(&mut self) {
-        if !self.st.cfg.bar.tiling {
+        let arranging = self.arranging.is_some_and(|t| t > Instant::now());
+        if !self.st.cfg.bar.tiling && !arranging {
             self.tiled.clear();
             return;
         }
@@ -1539,7 +1586,9 @@ impl App {
             self.dirty |= topic::APPS;
         }
         st.attention.retain(|h| owner.contains_key(h));
+        let fresh: Vec<isize> = list.iter().map(|w| w.hwnd).filter(|h| !st.wins.iter().any(|w| w.hwnd == *h)).collect();
         (st.wins, st.owner, st.tasks) = (list, owner, tasks);
+        self.place(&fresh);
         self.tile();
         self.remember();
         self.activated();

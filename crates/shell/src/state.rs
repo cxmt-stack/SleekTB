@@ -82,13 +82,14 @@ pub enum Page {
     Search,
     Alerts,
     Keys,
+    Spaces,
     Ai,
     Feeds,
     Privacy,
     About,
 }
 impl Page {
-    pub const ALL: [Page; 11] = [Page::General, Page::Look, Page::Bar, Page::Home, Page::Search, Page::Alerts, Page::Keys, Page::Ai, Page::Feeds, Page::Privacy, Page::About];
+    pub const ALL: [Page; 12] = [Page::General, Page::Look, Page::Bar, Page::Home, Page::Search, Page::Alerts, Page::Keys, Page::Spaces, Page::Ai, Page::Feeds, Page::Privacy, Page::About];
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -214,6 +215,10 @@ pub enum Act {
     Answer(bool),
     /// Open the apps of last time again, or not.
     Resume(bool),
+    /// Open the apps of workspace `n` (0 is yesterday's).
+    Space(usize),
+    /// What is open now becomes workspace `n`.
+    SpaceSave(usize),
     /// A key of the calculator.
     Key(char),
     /// Put a note in the field to change it.
@@ -461,6 +466,8 @@ pub struct State {
     pub resume: Vec<String>,
     /// A call that is ringing.
     pub call: Option<Ringing>,
+    /// The volume the pill shows is that of one app: its id and its program.
+    pub app_volume: Option<(String, String)>,
     /// What is unread, by account, newest first.
     pub mail: BTreeMap<String, Vec<smooth_core::mail::Mail>>,
     /// Why an account could not be read.
@@ -491,6 +498,8 @@ pub struct State {
     pub screen_day: i64,
     pub wifi_ask: Option<String>,
     pub switch: Vec<isize>,
+    /// Where each window is on its screen, as parts of it: for the map of Alt+Tab.
+    pub switch_places: HashMap<isize, (f32, f32, f32, f32)>,
     pub monitor: isize,
     /// The main one of the screens with a bar.
     pub main: isize,
@@ -556,6 +565,7 @@ impl State {
             session: Default::default(),
             resume: vec![],
             call: None,
+            app_volume: None,
             mail: BTreeMap::new(),
             mail_trouble: BTreeMap::new(),
             stash: Default::default(),
@@ -580,6 +590,7 @@ impl State {
             screen_day: 0,
             wifi_ask: None,
             switch: vec![],
+            switch_places: HashMap::new(),
             monitor: 0,
             main: 0,
             claude_ready: false,

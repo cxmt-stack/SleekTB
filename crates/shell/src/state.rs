@@ -73,6 +73,9 @@ pub enum Menu {
     Stash(u64),
     /// A program that may have nothing but its icon in the notification area.
     Tray(Option<u32>, String),
+    /// The microphones Discord can listen to, or the outputs it can play to.
+    DiscordInput,
+    DiscordOutput,
     /// What Windows offers on the desktop, where it was clicked.
     Desktop(Vec<smooth_platform::shellmenu::Entry>),
 }
@@ -224,6 +227,9 @@ pub enum Act {
     DiscordMute(bool),
     DiscordDeafen(bool),
     HangUp,
+    /// The device Discord uses, by Discord's id for it.
+    DiscordInput(String),
+    DiscordOutput(String),
     /// Ask in Discord for permission again, or forget the app.
     DiscordSignIn,
     DiscordForget,

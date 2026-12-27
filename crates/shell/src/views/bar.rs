@@ -772,7 +772,11 @@ fn pill(f: &mut Flow, st: &State) {
                     let b = r.center(28.0, 28.0);
                     ui.p.circle(b.cx(), b.cy(), 14.0, if off { c.bad } else { c.track });
                     ui.p.icon(gl, b, 12.0, if off { smooth_core::color::Color::WHITE } else { c.text });
-                    ui.spot(b, label, 14.0, act).role = crate::ui::Role::Toggle(!off);
+                    let s = ui.spot(b, label, 14.0, act);
+                    s.role = crate::ui::Role::Toggle(!off);
+                    if st.discord.signed_in {
+                        s.alt = Act::Open(What::Menu(if label == tr("Microphone") { Menu::DiscordInput } else { Menu::DiscordOutput }));
+                    }
                 });
                 f.gap(4.0);
             }

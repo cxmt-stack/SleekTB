@@ -129,6 +129,19 @@ fn items(st: &State, monitor: isize, m: &Menu) -> Vec<Option<Item>> {
             }
             rows
         }
+        Menu::DiscordInput | Menu::DiscordOutput => {
+            let (list, head, pick): (_, _, fn(String) -> Act) =
+                if *m == Menu::DiscordInput { (&st.discord.input, tr("Discord listens to"), Act::DiscordInput) } else { (&st.discord.output, tr("Discord plays on"), Act::DiscordOutput) };
+            let mut v = vec![Some(Item { glyph: QUESTION, label: head.into(), act: Act::None, bad: false })];
+            if list.all.is_empty() {
+                v.push(i(NONE, tr("Discord has not said yet"), Act::None));
+            }
+            for (id, name) in list.all.iter().take(12) {
+                let label = if id == "default" && (name.is_empty() || name == "Default") { tr("As in Windows").to_string() } else { name.clone() };
+                v.push(i(if *id == list.chosen { g::CHECK } else { NONE }, &label, pick(id.clone())));
+            }
+            v
+        }
         Menu::Desktop(entries) => {
             let mut v = vec![];
             let mut in_sub = 0;

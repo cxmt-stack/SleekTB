@@ -220,6 +220,16 @@ impl App {
                 self.st.discord.deaf = on;
                 self.dirty |= topic::PILL | topic::SOUND;
             }
+            Act::DiscordInput(id) => {
+                self.st.discord.input.chosen.clone_from(&id);
+                self.to.discord.send(smooth_platform::discord::Cmd::Input(id));
+                self.dirty |= topic::SOUND | topic::VIEW;
+            }
+            Act::DiscordOutput(id) => {
+                self.st.discord.output.chosen.clone_from(&id);
+                self.to.discord.send(smooth_platform::discord::Cmd::Output(id));
+                self.dirty |= topic::SOUND | topic::VIEW;
+            }
             Act::HangUp => {
                 self.close(false);
                 self.to.discord.send(smooth_platform::discord::Cmd::HangUp);

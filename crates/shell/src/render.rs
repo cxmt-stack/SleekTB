@@ -147,11 +147,24 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             st.selected = 2.min(st.switch.len().saturating_sub(1));
             What::Switcher
         }
-        "voice-discord" | "settings-discord" => {
+        "voice-discord" | "settings-discord" | "menu-discord-input" => {
+            let dev = |all: &[(&str, &str)], chosen: &str| smooth_core::discord::Devices { chosen: chosen.into(), all: all.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect() };
             st.in_use.microphone = vec![r"C:\Users\ada\AppData\Local\Discord\app-1.0\Discord.exe".into()];
             st.cfg.feeds.discord = "1187654321098765432".into();
-            st.discord = smooth_platform::discord::Voice { connected: true, signed_in: name == "voice-discord", channel: Some("Friday night".into()), mute: true, deaf: false, trouble: None };
-            if name == "voice-discord" {
+            st.discord = smooth_platform::discord::Voice {
+                connected: true,
+                signed_in: name == "voice-discord",
+                channel: Some("Friday night".into()),
+                mute: true,
+                deaf: false,
+                trouble: None,
+                input: dev(&[("default", "Default"), ("{1}", "Microphone (Yeti Nano)"), ("{2}", "Headset Microphone")], "{1}"),
+                output: dev(&[("default", "Default"), ("{3}", "Headphones (G Pro X)"), ("{4}", "Desk speakers")], "{3}"),
+            };
+            if name == "menu-discord-input" {
+                st.discord.signed_in = true;
+                What::Menu(Menu::DiscordInput)
+            } else if name == "voice-discord" {
                 What::Voice
             } else {
                 What::Settings(Page::Feeds)

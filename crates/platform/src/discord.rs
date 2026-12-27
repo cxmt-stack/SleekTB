@@ -22,6 +22,9 @@ pub struct Voice {
     pub channel: Option<String>,
     pub mute: bool,
     pub deaf: bool,
+    /// Microphones and speakers as Discord knows them, and the ones it uses.
+    pub input: d::Devices,
+    pub output: d::Devices,
     /// What went wrong last, in words for the settings.
     pub trouble: Option<&'static str>,
 }
@@ -36,6 +39,9 @@ pub enum Cmd {
     SignOut,
     Mute(bool),
     Deafen(bool),
+    /// The device Discord listens to, or plays to, by its id.
+    Input(String),
+    Output(String),
     HangUp,
 }
 
@@ -213,6 +219,12 @@ pub fn start(client: String, post: Post<Voice>) -> Link {
                             p.send(&if is_mute { d::mute(on, next(&mut nonce)) } else { d::deafen(on, next(&mut nonce)) });
                         }
                     }
+                    Cmd::Input(ref id) | Cmd::Output(ref id) if v.signed_in => {
+                        if let Some(p) = &pipe {
+                            let bytes = if matches!(c, Cmd::Input(_)) { d::input(id, next(&mut nonce)) } else { d::output(id, next(&mut nonce)) };
+                            p.send(&bytes);
+                        }
+                    }
                     Cmd::HangUp if v.signed_in => {
                         if let Some(p) = &pipe {
                             p.send(&d::hang_up(next(&mut nonce)));
@@ -288,7 +300,16 @@ pub fn start(client: String, post: Post<Voice>) -> Link {
                                 v.trouble = Some("Discord did not let Smooth in. Connect again");
                                 asked = false;
                             }
-                            Heard::Voice { mute, deaf } => (v.mute, v.deaf) = (mute, deaf),
+                            Heard::Voice { mute, deaf, input, output } => {
+                                (v.mute, v.deaf) = (mute, deaf);
+                                // An update about one thing may leave the lists out.
+                                if !input.all.is_empty() || !input.chosen.is_empty() {
+                                    v.input = input;
+                                }
+                                if !output.all.is_empty() || !output.chosen.is_empty() {
+                                    v.output = output;
+                                }
+                            }
                             Heard::Channel(c) => v.channel = c,
                             Heard::Other => {
                                 if msg["evt"].as_str() == Some("VOICE_CHANNEL_SELECT") {

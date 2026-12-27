@@ -56,8 +56,27 @@ pub fn mute(on: bool, nonce: u64) -> Vec<u8> {
 pub fn deafen(on: bool, nonce: u64) -> Vec<u8> {
     command("SET_VOICE_SETTINGS", json!({ "deaf": on }), nonce)
 }
+/// Which microphone Discord listens to, by the id it gave the device.
+pub fn input(device: &str, nonce: u64) -> Vec<u8> {
+    command("SET_VOICE_SETTINGS", json!({ "input": { "device_id": device } }), nonce)
+}
+/// Where Discord plays the call.
+pub fn output(device: &str, nonce: u64) -> Vec<u8> {
+    command("SET_VOICE_SETTINGS", json!({ "output": { "device_id": device } }), nonce)
+}
 pub fn hang_up(nonce: u64) -> Vec<u8> {
     command("SELECT_VOICE_CHANNEL", json!({ "channel_id": Value::Null }), nonce)
+}
+
+/// The devices Discord can use for one direction, and the one it uses: id and name of each.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Devices {
+    pub chosen: String,
+    pub all: Vec<(String, String)>,
+}
+fn devices(v: &Value) -> Devices {
+    let all = v["available_devices"].as_array().map_or(vec![], |a| a.iter().filter_map(|d| Some((d["id"].as_str()?.to_string(), d["name"].as_str().unwrap_or("").to_string()))).collect());
+    Devices { chosen: v["device_id"].as_str().unwrap_or("").to_string(), all }
 }
 
 /// What an answer or event from Discord means to us.
@@ -72,6 +91,8 @@ pub enum Heard {
     Voice {
         mute: bool,
         deaf: bool,
+        input: Devices,
+        output: Devices,
     },
     /// The call that the user is in, by name; `None` when in none.
     Channel(Option<String>),
@@ -94,7 +115,7 @@ pub fn heard(v: &Value) -> Heard {
         ("AUTHORIZE", _) => d["code"].as_str().map_or(Heard::Other, |c| Heard::Code(c.into())),
         ("AUTHENTICATE", _) => Heard::Authenticated,
         ("GET_VOICE_SETTINGS" | "SET_VOICE_SETTINGS", _) | ("DISPATCH", "VOICE_SETTINGS_UPDATE") => {
-            Heard::Voice { mute: d["mute"].as_bool().unwrap_or(false), deaf: d["deaf"].as_bool().unwrap_or(false) }
+            Heard::Voice { mute: d["mute"].as_bool().unwrap_or(false), deaf: d["deaf"].as_bool().unwrap_or(false), input: devices(&d["input"]), output: devices(&d["output"]) }
         }
         ("GET_SELECTED_VOICE_CHANNEL", _) => Heard::Channel(if d.is_null() { None } else { Some(d["name"].as_str().unwrap_or("").to_string()) }),
         ("DISPATCH", "VOICE_CHANNEL_SELECT") => {
@@ -136,7 +157,17 @@ mod tests {
         assert_eq!(heard(&json!({"cmd": "DISPATCH", "evt": "READY", "data": {}})), Heard::Ready);
         assert_eq!(heard(&json!({"cmd": "AUTHORIZE", "data": {"code": "abc"}})), Heard::Code("abc".into()));
         assert_eq!(heard(&json!({"cmd": "AUTHORIZE", "evt": "ERROR", "data": {"code": 5000, "message": "OAuth2 Error: access_denied"}})), Heard::Refused("OAuth2 Error: access_denied".into()));
-        assert_eq!(heard(&json!({"cmd": "DISPATCH", "evt": "VOICE_SETTINGS_UPDATE", "data": {"mute": true, "deaf": false}})), Heard::Voice { mute: true, deaf: false });
+        assert_eq!(
+            heard(&json!({"cmd": "DISPATCH", "evt": "VOICE_SETTINGS_UPDATE", "data": {"mute": true, "deaf": false}})),
+            Heard::Voice { mute: true, deaf: false, input: Devices::default(), output: Devices::default() }
+        );
+        let with = json!({"cmd": "GET_VOICE_SETTINGS", "data": {"mute": false, "deaf": false,
+            "input": {"device_id": "default", "volume": 100, "available_devices": [{"id": "default", "name": "Default"}, {"id": "{0.0.1}", "name": "Microphone (Yeti)"}]},
+            "output": {"device_id": "{0.0.0}", "available_devices": [{"id": "{0.0.0}", "name": "Headphones"}]}}});
+        let Heard::Voice { input: i, output: o, .. } = heard(&with) else { panic!() };
+        assert_eq!((i.chosen.as_str(), i.all.len(), i.all[1].1.as_str()), ("default", 2, "Microphone (Yeti)"));
+        assert_eq!(o.all, vec![("{0.0.0}".to_string(), "Headphones".to_string())]);
+        assert_eq!(unframe(&input("{0.0.1}", 3)).unwrap().1["args"]["input"]["device_id"], json!("{0.0.1}"));
         assert_eq!(heard(&json!({"cmd": "GET_SELECTED_VOICE_CHANNEL", "data": {"name": "General", "id": "1"}})), Heard::Channel(Some("General".into())));
         assert_eq!(heard(&json!({"cmd": "GET_SELECTED_VOICE_CHANNEL", "data": null})), Heard::Channel(None));
         assert_eq!(heard(&json!({"cmd": "DISPATCH", "evt": "VOICE_CHANNEL_SELECT", "data": {"channel_id": null}})), Heard::Channel(None));

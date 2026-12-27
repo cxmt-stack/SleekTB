@@ -125,7 +125,7 @@ pub fn unread(address: &str, most: usize) -> std::result::Result<Vec<Mail>, &'st
     if !ids.is_empty() {
         let (lines, _) = c.ask(&format!("FETCH {} (UID BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])", ids.join(","))).map_err(fail)?;
         out = mail::fetched(&lines);
-        out.sort_by(|a, b| b.uid.cmp(&a.uid));
+        out.sort_by_key(|m| std::cmp::Reverse(m.uid));
     }
     let _ = c.ask("LOGOUT");
     Ok(out)

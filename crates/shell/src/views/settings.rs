@@ -464,7 +464,7 @@ fn rows(l: &mut List, p: Page) {
                 let n = st.mail.get(a).map_or(0, |m| m.len());
                 let sub = match (st.mail_trouble.get(a), st.mail.get(a)) {
                     (Some(e), _) => tr(e).to_string(),
-                    (None, Some(_)) => smooth_core::i18n::plural(n as u64, "unread", "unread"),
+                    (None, Some(_)) => tr("{} unread").replace("{}", &n.to_string()),
                     (None, None) => tr("Looking…").to_string(),
                 };
                 l.button(a, &sub, tr("Remove"), Act::MailForget(a.clone()));

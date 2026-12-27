@@ -258,7 +258,7 @@ impl App {
             Act::Space(n) => {
                 let Some(s) = self.st.cfg.spaces.list.get(n - 1).cloned() else { return };
                 if s.apps.is_empty() {
-                    self.say(&s.name, &tr("Nothing in it yet. Settings → Workspaces keeps what is open"));
+                    self.say(&s.name, tr("Nothing in it yet. Settings → Workspaces keeps what is open"));
                     return;
                 }
                 self.close(false);

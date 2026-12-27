@@ -35,7 +35,7 @@ fn make(s: cursor::Shape, px: u32) -> Option<HCURSOR> {
         let out = std::slice::from_raw_parts_mut(bits as *mut u8, pixels.len());
         for (o, p) in out.chunks_mut(4).zip(pixels.chunks(4)) {
             let a = p[3] as u32;
-            let un = |c: u8| if a == 0 { 0 } else { (c as u32 * 255 / a).min(255) as u8 };
+            let un = |c: u8| (c as u32 * 255).checked_div(a).map_or(0, |v| v.min(255) as u8);
             o.copy_from_slice(&[un(p[0]), un(p[1]), un(p[2]), p[3]]);
         }
         let mask = CreateBitmap(px as i32, px as i32, 1, 1, None);

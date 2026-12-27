@@ -246,6 +246,8 @@ pub struct Bar {
     /// Persistent notification icon identities, in the order they were pinned.
     pub tray_pins: Vec<String>,
     /// The downloads island was put on the bar once; taking it off is up to the user afterwards.
+    /// A new configuration has it already; one from an older version is missing this and gets it once.
+    #[serde(default)]
     pub downloads_placed: bool,
 }
 
@@ -407,7 +409,7 @@ impl Default for Bar {
             icons: BTreeMap::new(),
             start_pins: None,
             tray_pins: vec![],
-            downloads_placed: false,
+            downloads_placed: true,
         }
     }
 }
@@ -570,7 +572,7 @@ mod tests {
 
     #[test]
     fn tray_pins_keep_their_order_and_their_place_on_the_bar() {
-        let mut c = Config::parse("[bar]\norder = [\"status\", \"pill\", \"apps\"]");
+        let mut c = Config::parse("[bar]\norder = [\"status\", \"pill\", \"apps\"]\ndownloads_placed = true");
         assert!(c.bar.tray_pins.is_empty() && !c.bar.order.contains(&Island::Tray));
         c.bar.toggle_tray_pin("app:chat:1");
         c.bar.toggle_tray_pin("guid:2222");
@@ -584,6 +586,15 @@ mod tests {
         c.bar.toggle_tray_pin("app:chat:1");
         assert_eq!(c.bar.order.last(), Some(&Island::Tray));
         assert_eq!(c.bar.order.iter().filter(|i| **i == Island::Tray).count(), 1);
+    }
+    #[test]
+    fn an_older_bar_gets_the_downloads_once() {
+        let c = Config::parse("[bar]\norder = [\"status\", \"pill\", \"apps\"]");
+        assert_eq!(c.bar.order, [Island::Downloads, Island::Status, Island::Pill, Island::Apps]);
+        let mut gone = c.clone();
+        gone.bar.order.retain(|i| *i != Island::Downloads);
+        assert_eq!(Config::parse(&toml::to_string_pretty(&gone).unwrap()).bar.order, [Island::Status, Island::Pill, Island::Apps]);
+        assert_eq!(Config::default().spaces.list.len(), 9);
     }
     #[test]
     fn languages_round_trip() {

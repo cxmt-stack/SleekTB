@@ -197,6 +197,8 @@ pub struct Bar {
     pub icon_size: f32,
     pub magnify: bool,
     pub middle_click_closes: bool,
+    /// Windows arrange themselves into a grid on each screen.
+    pub tiling: bool,
     pub labels: bool,
     pub disk: DiskShows,
     /// App ids. `None` until the first change: then the taskbar's own pins are used.
@@ -236,6 +238,9 @@ pub struct Home {
     pub todo: bool,
     pub notifications: bool,
     pub calendar: bool,
+    /// Notes of your own.
+    pub notes: bool,
+    pub calculator: bool,
     pub focus_minutes: i64,
 }
 
@@ -349,6 +354,7 @@ impl Default for Bar {
             icon_size: 26.0,
             magnify: true,
             middle_click_closes: false,
+            tiling: false,
             labels: true,
             disk: DiskShows::Free,
             pins: None,
@@ -361,7 +367,7 @@ impl Default for Bar {
 }
 impl Default for Home {
     fn default() -> Self {
-        Self { media: true, timer: true, stash: true, todo: true, notifications: true, calendar: true, focus_minutes: 25 }
+        Self { media: true, timer: true, stash: true, todo: true, notifications: true, calendar: true, notes: true, calculator: true, focus_minutes: 25 }
     }
 }
 impl Default for WeatherCfg {

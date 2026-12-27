@@ -314,6 +314,45 @@ pub fn move_to(h: isize, l: &Landing) -> bool {
         true
     }
 }
+/// Whether a window can take part in tiling: one that can be resized and is not full screen.
+pub fn tileable(h: isize) -> bool {
+    unsafe {
+        let w = hwnd(h);
+        let style = GetWindowLongW(w, GWL_STYLE) as u32;
+        let ex = GetWindowLongW(w, GWL_EXSTYLE) as u32;
+        style & WS_THICKFRAME.0 != 0 && ex & WS_EX_TOOLWINDOW.0 == 0 && !IsIconic(w).as_bool() && fullscreen(h).is_none() && GetWindow(w, GW_OWNER).is_err()
+    }
+}
+
+/// Puts `list` into a grid on screen `monitor`, `gap` pixels apart. Maximised windows are restored first.
+/// Everything is posted, so a program that hangs does not hold up the rest.
+pub fn tile(monitor: isize, list: &[isize], gap: f32) {
+    unsafe {
+        let mut i = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+        if !GetMonitorInfoW(HMONITOR(monitor as _), &mut i).as_bool() {
+            return;
+        }
+        let (mut x, mut y) = (96, 96);
+        let _ = GetDpiForMonitor(HMONITOR(monitor as _), MDT_EFFECTIVE_DPI, &mut x, &mut y);
+        let gap = gap * x as f32 / 96.0;
+        let places = smooth_core::tile::grid(from(i.rcWork), list.len(), gap);
+        for (&h, seen) in list.iter().zip(places) {
+            let w = hwnd(h);
+            if IsZoomed(w).as_bool() {
+                let _ = ShowWindowAsync(w, SW_RESTORE);
+            }
+            // The invisible edges that are there to be grabbed lie outside what is seen.
+            let (mut r, mut q) = (RECT::default(), RECT::default());
+            let mut edges = [0.0f32; 4];
+            if GetWindowRect(w, &mut r).is_ok() && DwmGetWindowAttribute(w, DWMWA_EXTENDED_FRAME_BOUNDS, &mut q as *mut _ as _, size_of::<RECT>() as u32).is_ok() {
+                edges = [q.left - r.left, q.top - r.top, r.right - q.right, r.bottom - q.bottom].map(|e| e.max(0) as f32);
+            }
+            let [l, t, rr, b] = edges;
+            let p = rect(seen.x - l, seen.y - t, seen.w + l + rr, seen.h + t + b);
+            let _ = SetWindowPos(w, None, p.x as i32, p.y as i32, p.w as i32, p.h as i32, SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
+        }
+    }
+}
 fn id_of(m: HMONITOR) -> isize {
     m.0 as isize
 }

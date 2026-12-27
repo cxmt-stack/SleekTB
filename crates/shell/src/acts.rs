@@ -196,6 +196,54 @@ impl App {
                 }
                 self.todos_changed();
             }
+            Act::Resume(yes) => {
+                let list = std::mem::take(&mut self.st.resume);
+                self.dirty |= topic::PILL;
+                if yes {
+                    self.close(false);
+                    for id in list {
+                        util::thread("launch", move || {
+                            apps::launch(&id, false);
+                        });
+                    }
+                }
+            }
+            Act::Key(k) => {
+                let line = self.st.draft(Field::Calc).to_string();
+                let (line, done) = smooth_core::calc::press(&line, self.st.calc_done, k);
+                self.st.drafts.insert(Field::Calc, TextBox::new(&line));
+                self.st.calc_done = done;
+                self.dirty |= topic::EDIT | topic::LISTS;
+            }
+            Act::NoteEdit(i) => {
+                if let Some(n) = self.st.jotted.get(i) {
+                    self.st.drafts.insert(Field::Note, TextBox::new(&n.text));
+                    self.st.jotting = Some(i);
+                    self.set_field(Some(Field::Note));
+                    self.dirty |= topic::EDIT | topic::LISTS;
+                }
+            }
+            Act::NoteDelete(i) => {
+                if i < self.st.jotted.len() {
+                    self.st.jotted.remove(i);
+                    if self.st.jotting.is_some() {
+                        self.st.jotting = None;
+                        self.st.drafts.insert(Field::Note, TextBox::default());
+                    }
+                }
+                self.notes_changed();
+            }
+            Act::NotePin(i) => {
+                if let Some(n) = self.st.jotted.get_mut(i) {
+                    n.pinned ^= true;
+                }
+                self.notes_changed();
+            }
+            Act::NoteCopy(i) => {
+                if let Some(n) = self.st.jotted.get(i) {
+                    self.act(Act::Copy(n.text.clone()), at);
+                }
+            }
             Act::TodoDelete(i) => {
                 if i < self.st.todos.len() {
                     self.st.todos.remove(i);
@@ -518,6 +566,12 @@ impl App {
         self.after(Tick::Save, 500);
         self.dirty |= topic::LISTS;
     }
+    fn notes_changed(&mut self) {
+        smooth_core::store::Note::sort(&mut self.st.jotted);
+        self.unsaved.jotted = true;
+        self.after(Tick::Save, 500);
+        self.dirty |= topic::LISTS;
+    }
     fn events_changed(&mut self) {
         self.unsaved.own = true;
         self.after(Tick::Save, 500);
@@ -553,6 +607,30 @@ impl App {
                     }
                 }
                 clear(self);
+            }
+            Field::Note => {
+                let now = self.st.now;
+                match self.st.jotting.take() {
+                    Some(i) if i < self.st.jotted.len() => {
+                        if text.is_empty() {
+                            self.st.jotted.remove(i);
+                        } else {
+                            let n = &mut self.st.jotted[i];
+                            n.text = text;
+                            n.at = now;
+                        }
+                    }
+                    _ if text.is_empty() => return,
+                    _ => self.st.jotted.push(smooth_core::store::Note { text, at: now, pinned: false, book: String::new() }),
+                }
+                clear(self);
+                self.notes_changed();
+            }
+            Field::Calc => {
+                let (line, done) = smooth_core::calc::press(&text, false, '=');
+                self.st.drafts.insert(Field::Calc, TextBox::new(&line));
+                self.st.calc_done = done;
+                self.dirty |= topic::EDIT | topic::LISTS;
             }
             Field::Timer => {
                 if let Some(s) = quickadd::duration(&text) {

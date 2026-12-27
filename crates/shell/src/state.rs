@@ -97,6 +97,9 @@ pub enum Tab {
     Stash,
     Todo,
     Notes,
+    /// Notes of your own.
+    Write,
+    Calc,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -116,6 +119,10 @@ pub enum Field {
     Filter,
     /// The search in what was copied.
     Clips,
+    /// A note being written.
+    Note,
+    /// The line of the calculator.
+    Calc,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -190,6 +197,15 @@ pub enum Act {
     Edit(String),
     TodoDone(usize),
     TodoDelete(usize),
+    /// Open the apps of last time again, or not.
+    Resume(bool),
+    /// A key of the calculator.
+    Key(char),
+    /// Put a note in the field to change it.
+    NoteEdit(usize),
+    NoteDelete(usize),
+    NotePin(usize),
+    NoteCopy(usize),
     NoteOpen(u32),
     /// Show a thread of T3 Code.
     Agent(String),
@@ -338,6 +354,8 @@ pub enum Pill {
     Toast,
     Shot,
     Code,
+    /// Open the apps of last time again?
+    Resume,
     Timer,
     Media,
     /// When it starts, and its title.
@@ -403,6 +421,16 @@ pub struct State {
     pub events: Vec<Event>,
     pub own: Vec<OwnEvent>,
     pub todos: Vec<Todo>,
+    /// Notes of the user's own, pinned and newest first.
+    pub jotted: Vec<smooth_core::store::Note>,
+    /// The note in the field, if one is being changed.
+    pub jotting: Option<usize>,
+    /// The calculator shows a result, and the next digit starts afresh.
+    pub calc_done: bool,
+    /// The apps that were open last time, as far as they are known.
+    pub session: smooth_core::session::Session,
+    /// What the pill offers to open again; empty once answered.
+    pub resume: Vec<String>,
     pub stash: Stash,
     pub screen: ScreenTime,
     pub accounts: Vec<Plan>,
@@ -488,6 +516,11 @@ impl State {
             events: vec![],
             own: vec![],
             todos: vec![],
+            jotted: vec![],
+            jotting: None,
+            calc_done: false,
+            session: Default::default(),
+            resume: vec![],
             stash: Default::default(),
             screen: Default::default(),
             accounts: vec![],
@@ -604,6 +637,8 @@ impl State {
             Pill::Toast
         } else if self.code.as_ref().is_some_and(|c| c.until > now) {
             Pill::Code
+        } else if !self.resume.is_empty() {
+            Pill::Resume
         } else if self.timer.is_some() {
             Pill::Timer
         } else if self.track.as_ref().is_some_and(|t| t.playing) {

@@ -44,6 +44,12 @@ pub mod g {
     pub const FILE: char = '\u{E8A5}';
     pub const GLOBE: char = '\u{E774}';
     pub const CALC: char = '\u{E8EF}';
+    pub const NOTE: char = '\u{E70B}';
+    pub const PHONE: char = '\u{E717}';
+    pub const MAIL: char = '\u{E715}';
+    pub const TILE: char = '\u{F0E2}';
+    pub const HISTORY: char = '\u{E81C}';
+    pub const BACKSPACE: char = '\u{E750}';
     pub const COPY: char = '\u{E8C8}';
     pub const PASTE: char = '\u{E77F}';
     pub const CAMERA: char = '\u{E722}';

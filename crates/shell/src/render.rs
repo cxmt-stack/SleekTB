@@ -98,6 +98,15 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             st.tab = Tab::Notes;
             What::Home
         }
+        "jot" => {
+            st.tab = Tab::Write;
+            What::Home
+        }
+        "calc" => {
+            st.tab = Tab::Calc;
+            st.drafts.insert(Field::Calc, TextBox::new("249×15%"));
+            What::Home
+        }
         "start" => What::Start,
         "search" => {
             st.drafts.insert(Field::Search, TextBox::new("no"));
@@ -225,6 +234,7 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
                     "agent" => st.agents = Some(vec![agent("Dark theme for the settings", Phase::Question)]),
                     "agents" => st.agents = Some(vec![agent("Dark theme for the settings", Phase::Working), agent("Release notes", Phase::Working)]),
                     "code" => {}
+                    "resume" => st.resume = st.apps.iter().take(4).map(|a| a.id.clone()).collect(),
                     "volume" => st.volume_until = Some(soon),
                     "timer" => st.timer = Some(Timer { total: 1500, ends: Instant::now() + Duration::from_secs(1112), paused: None, focus: true }),
                     _ => {}
@@ -645,6 +655,10 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
         st.stash.push(k, utc - t, None);
     }
     st.stash.items[1].pinned = true;
+    st.jotted = [("Harbour trip\nBring rope and bread", 3 * 3600, true), ("Books to find\nThe one about lighthouses", 26 * 3600, false), ("Birthday, Maya", 2 * 86400, false)]
+        .iter()
+        .map(|n| smooth_core::store::Note { text: n.0.into(), at: st.now - n.1, pinned: n.2, book: String::new() })
+        .collect();
     st.todos = [("Send the invoice", false), ("Water the plants", false), ("Book train tickets", true)].iter().map(|t| Todo { text: t.0.into(), done: t.1, day }).collect();
     let ev = |t: &str, place: &str, d: i64, m: i64, len: i64| Event { title: t.into(), place: place.into(), start: day.add(d).at(m), end: day.add(d).at(m + len), all_day: false };
     st.events = vec![ev("Design review", "Small room", 0, 990, 45), ev("Dinner with Ola", "", 0, 1140, 90), ev("Dentist", "", 2, 600, 30), ev("Release day", "", 4, 540, 60)];

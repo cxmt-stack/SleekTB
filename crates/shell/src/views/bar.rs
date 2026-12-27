@@ -128,6 +128,7 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
             },
             Pill::Shot => (tr("Screenshot").into(), Act::Open(What::Shot)),
             Pill::Code => (format!("{}: {}", tr("Copy"), st.code.as_ref()?.digits), Act::CopyCode),
+            Pill::Resume => (tr("Pick up where you left off?").into(), Act::Resume(true)),
             Pill::Media => (st.track.as_ref().map(|t| format!("{} – {}", t.title, t.artist))?, Act::Toggle(What::Home)),
             _ => (tr("Home").to_string(), Act::Toggle(What::Home)),
         }),
@@ -703,6 +704,36 @@ fn pill(f: &mut Flow, st: &State) {
             f.gap(10.0);
             f.icon(if k.copied { g::CHECK } else { g::COPY }, 14.0, if k.copied { c.good } else { c.dim });
             f.gap(18.0);
+        }
+        Pill::Resume => {
+            f.gap(10.0);
+            for id in st.resume.iter().take(3) {
+                f.add(24.0, |ui, r| ui.picture(&IconRef::App(id.clone()), r.center(22.0, 22.0)));
+                f.gap(3.0);
+            }
+            if st.resume.len() > 3 {
+                f.text(&format!("+{}", st.resume.len() - 3), 11.5, 600, c.dim);
+            }
+            f.gap(9.0);
+            f.text(tr("Pick up where you left off?"), 12.5, 600, c.text);
+            f.gap(10.0);
+            let (yes, no) = (tr("Yes"), tr("No"));
+            let w = |s: &str, sh: &Shared| sh.measure(s, 12.0, 600, None).0.ceil() + 22.0;
+            let (wy, wn) = (w(yes, f.sh), w(no, f.sh));
+            f.add(wy, |ui, r| {
+                let b = r.center(wy, 24.0);
+                ui.p.fill(b, 12.0, c.accent);
+                ui.center(yes, b, 12.0, 600, c.on_accent);
+                ui.spot(b, yes, 12.0, Act::Resume(true));
+            });
+            f.gap(5.0);
+            f.add(wn, |ui, r| {
+                let b = r.center(wn, 24.0);
+                ui.p.fill(b, 12.0, c.track);
+                ui.center(no, b, 12.0, 600, c.text);
+                ui.spot(b, no, 12.0, Act::Resume(false));
+            });
+            f.gap(8.0);
         }
         Pill::Volume => {
             let v = if st.sound.muted { 0.0 } else { st.sound.volume };

@@ -14,7 +14,7 @@ const LIST: f32 = 186.0;
 
 fn tabs(st: &State) -> Vec<Tab> {
     let h = &st.cfg.home;
-    [(h.stash, Tab::Stash), (h.todo, Tab::Todo), (h.notifications, Tab::Notes)].into_iter().filter(|t| t.0).map(|t| t.1).collect()
+    [(h.stash, Tab::Stash), (h.todo, Tab::Todo), (h.notifications, Tab::Notes), (h.notes, Tab::Write), (h.calculator, Tab::Calc)].into_iter().filter(|t| t.0).map(|t| t.1).collect()
 }
 /// The tab on show; the chosen one may have been switched off.
 fn tab(st: &State) -> Option<Tab> {
@@ -93,7 +93,9 @@ pub fn draw(ui: &mut Ui) {
                 let (name, n) = match t {
                     Tab::Stash => (tr("Stash"), 0),
                     Tab::Todo => (tr("To do"), st.todos.iter().filter(|t| !t.done).count()),
-                    Tab::Notes => (tr("Notifications"), st.unread()),
+                    Tab::Notes => (tr("Alerts"), st.unread()),
+                    Tab::Write => (tr("Notes"), 0),
+                    Tab::Calc => (tr("Calculator"), 0),
                 };
                 (if n > 0 { format!("{name}  {n}") } else { name.to_string() }, t == on, Act::Tab(t))
             })
@@ -106,6 +108,18 @@ pub fn draw(ui: &mut Ui) {
             ui.field(list.cut_bottom(36.0), Field::Todo, tr("Add a to-do"), Some(g::ADD), 13.0);
             list.cut_bottom(6.0);
         }
+        if on == Tab::Write {
+            let hint = if st.jotting.is_some() { tr("Change the note, Enter keeps it") } else { tr("Write it down…") };
+            ui.field(list.cut_bottom(36.0), Field::Note, hint, Some(g::NOTE), 13.0);
+            list.cut_bottom(6.0);
+        }
+        if on == Tab::Calc {
+            calculator(ui, list);
+            if h.calendar {
+                calendar(ui, a);
+            }
+            return;
+        }
         let rows = rows(st, on);
         if rows == 0 {
             match on {
@@ -117,9 +131,11 @@ pub fn draw(ui: &mut Ui) {
                     ui.button(b, None, tr("Open settings"), Kind::Normal, Act::Url("ms-settings:privacy-notifications".into()));
                 }
                 Tab::Notes => ui.empty(list, g::BELL, tr("No notifications"), tr("Enjoy the quiet")),
+                Tab::Write => ui.empty(list, g::NOTE, tr("No notes yet"), tr("A first line becomes the title")),
+                Tab::Calc => {}
             }
         } else {
-            let extra = if on == Tab::Todo { 0.0 } else { 34.0 };
+            let extra = if matches!(on, Tab::Todo | Tab::Write) { 0.0 } else { 34.0 };
             ui.out.body = Some((list, rows as f32 * row_height(on) + extra));
         }
     }
@@ -259,6 +275,8 @@ fn rows(st: &State, t: Tab) -> usize {
         Tab::Stash => st.stash.items.len(),
         Tab::Todo => st.todos.len(),
         Tab::Notes => st.notes.len(),
+        Tab::Write => st.jotted.len(),
+        Tab::Calc => 0,
     }
 }
 fn row_height(t: Tab) -> f32 {
@@ -266,6 +284,8 @@ fn row_height(t: Tab) -> f32 {
         Tab::Stash => 46.0,
         Tab::Todo => 36.0,
         Tab::Notes => 62.0,
+        Tab::Write => 46.0,
+        Tab::Calc => 0.0,
     }
 }
 pub fn ago(st: &State, utc: i64) -> String {
@@ -348,7 +368,96 @@ pub fn body(ui: &mut Ui) {
             }
             ui.button(a.center(170.0, 28.0), None, tr("Clear everything"), Kind::Quiet, Act::NotesClear);
         }
+        Tab::Write => {
+            for (i, n) in st.jotted.iter().enumerate() {
+                let mut r = a.cut_top(h);
+                let hit = rect(r.x, r.y + 1.0, r.w, h - 2.0);
+                let on = st.jotting == Some(i);
+                if on {
+                    ui.p.fill(hit, 12.0, c.accent.alpha(0.16));
+                }
+                ui.spot(hit, &format!("{}: {}", tr("Change"), n.title()), 12.0, Act::NoteEdit(i));
+                r.cut_left(8.0);
+                let tile = r.cut_left(30.0).center(30.0, 30.0);
+                ui.p.fill(tile, 9.0, c.accent.alpha(0.2));
+                ui.p.icon(g::NOTE, tile, 13.0, c.accent);
+                r.cut_left(10.0);
+                ui.icon_button(r.cut_right(30.0).center(26.0, 26.0), g::CLOSE, tr("Delete"), Act::NoteDelete(i));
+                ui.icon_button(r.cut_right(30.0).center(26.0, 26.0), g::COPY, tr("Copy"), Act::NoteCopy(i));
+                ui.icon_button(r.cut_right(30.0).center(26.0, 26.0), g::PIN, if n.pinned { tr("Unpin") } else { tr("Pin") }, Act::NotePin(i));
+                ui.right(&ago(st, n.at - st.now + super::bar::utc(st)), r.cut_right(50.0), 11.5, 400, c.faint);
+                r.cut_right(6.0);
+                let rest = n.rest();
+                if rest.is_empty() {
+                    ui.text(n.title(), r, 13.0, 600, c.text);
+                } else {
+                    ui.text(n.title(), rect(r.x, r.y + 5.0, r.w, 20.0), 13.0, 600, c.text);
+                    ui.text(&rest, rect(r.x, r.y + 24.0, r.w, 16.0), 11.5, 400, c.dim);
+                }
+                if n.pinned {
+                    ui.p.icon(g::PIN, rect(tile.right() - 8.0, tile.y - 4.0, 12.0, 12.0), 9.0, c.accent);
+                }
+            }
+        }
+        Tab::Calc => {}
     }
+}
+
+/// The calculator: the line, its result, and keys. Typing works as well, in the line.
+fn calculator(ui: &mut Ui, r: Rect) {
+    let (st, c) = (ui.st, ui.c);
+    let mut a = r;
+    let mut top = a.cut_top(36.0);
+    let line = st.draft(Field::Calc);
+    let result = smooth_core::calc::keypad(line).map(smooth_core::calc::show);
+    let copy = top.cut_right(30.0).center(28.0, 28.0);
+    if let Some(v) = &result {
+        ui.icon_button(copy, g::COPY, tr("Copy"), Act::Copy(v.clone()));
+    }
+    top.cut_right(6.0);
+    let shown = if st.calc_done { line.to_string() } else { result.clone().filter(|v| v != line).unwrap_or_default() };
+    let w = ui.p.measure(&shown, 22.0, 600).min(top.w * 0.55) + 4.0;
+    ui.right(&shown, top.cut_right(w), 22.0, 600, c.text);
+    top.cut_right(8.0);
+    ui.spot(top, tr("Calculator"), 10.0, Act::Field(Field::Calc)).role = Role::Field;
+    ui.edit(top.inset(6.0, 0.0), Field::Calc, "249×15%", 14.0);
+    a.cut_top(6.0);
+    const KEYS: [[char; 5]; 4] = [['C', '(', ')', '%', '÷'], ['7', '8', '9', '⌫', '×'], ['4', '5', '6', '.', '−'], ['1', '2', '3', '0', '+']];
+    let rows = a.h.min(150.0);
+    let gap = 5.0;
+    let kh = ((rows - gap * 3.0) / 4.0).floor();
+    let mut grid = a.cut_top(rows);
+    let eq = grid.cut_right(64.0);
+    grid.cut_right(gap);
+    for row in KEYS {
+        let line = grid.cut_top(kh);
+        grid.cut_top(gap);
+        for (k, b) in row.into_iter().zip(line.columns(5, gap)) {
+            let op = matches!(k, '÷' | '×' | '−' | '+' | '%' | '(' | ')');
+            let fill = if k == 'C' {
+                c.card.mix(c.accent, 0.12)
+            } else if op {
+                c.accent.alpha(0.16)
+            } else {
+                c.card
+            };
+            ui.p.fill(b, 10.0, fill);
+            let label = match k {
+                '⌫' => tr("Delete").to_string(),
+                'C' => tr("Clear").to_string(),
+                k => k.to_string(),
+            };
+            if k == '⌫' {
+                ui.p.icon(g::BACKSPACE, b, 13.0, c.text);
+            } else {
+                ui.center(&k.to_string(), b, 15.0, if op { 600 } else { 500 }, if op { c.accent } else { c.text });
+            }
+            ui.spot(b, &label, 10.0, Act::Key(k));
+        }
+    }
+    ui.p.fill(eq, 12.0, c.accent);
+    ui.center("=", eq, 22.0, 600, c.on_accent);
+    ui.spot(eq, tr("Equals"), 12.0, Act::Key('='));
 }
 
 fn calendar(ui: &mut Ui, mut a: Rect) {

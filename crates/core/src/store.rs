@@ -84,6 +84,37 @@ pub struct Todo {
     pub day: Date,
 }
 
+/// A note of the user's own. The first line is its title.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Note {
+    pub text: String,
+    /// Last change, in local seconds.
+    pub at: i64,
+    #[serde(default)]
+    pub pinned: bool,
+    /// Which notebook it is in; empty is the general one.
+    #[serde(default)]
+    pub book: String,
+}
+impl Note {
+    pub fn title(&self) -> &str {
+        self.text.lines().find(|l| !l.trim().is_empty()).map_or("", str::trim)
+    }
+    /// What follows the title, on one line.
+    pub fn rest(&self) -> String {
+        let t = self.title();
+        let mut it = self.text.lines().map(str::trim).filter(|l| !l.is_empty());
+        if it.next() != Some(t) {
+            return String::new();
+        }
+        it.collect::<Vec<_>>().join(" · ")
+    }
+    /// Pinned first, then the newest.
+    pub fn sort(v: &mut [Note]) {
+        v.sort_by(|a, b| b.pinned.cmp(&a.pinned).then(b.at.cmp(&a.at)));
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct OwnEvent {
     pub title: String,
@@ -181,5 +212,14 @@ mod tests {
         s.add(d, "Edge", 60);
         assert_eq!((s.total(d), s.top(d, 1)), (210, vec![("Edge".into(), 120)]));
         assert_eq!(s.days.len(), 1);
+    }
+    #[test]
+    fn notes() {
+        let n = |t: &str, at, pinned| Note { text: t.into(), at, pinned, book: String::new() };
+        assert_eq!(n("\n  Harbour  \nbring rope\nand bread", 0, false).title(), "Harbour");
+        assert_eq!(n("Harbour\nbring rope\n\nand bread", 0, false).rest(), "bring rope · and bread");
+        let mut v = vec![n("a", 1, false), n("b", 3, false), n("c", 2, true)];
+        Note::sort(&mut v);
+        assert_eq!(v.iter().map(|n| n.title()).collect::<String>(), "cba");
     }
 }

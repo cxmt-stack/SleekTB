@@ -37,6 +37,8 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tick {
     Minute,
+    /// The question about the apps of last time goes unanswered.
+    Resume,
     Second,
     Stats,
     /// Something the pill shows has run out.
@@ -104,6 +106,8 @@ const LOOK: u64 = 6 * 60 * 60_000;
 pub struct Unsaved {
     pub config: bool,
     pub todos: bool,
+    pub jotted: bool,
+    pub session: bool,
     pub own: bool,
     pub stash: bool,
     pub screen: bool,
@@ -152,6 +156,10 @@ pub struct Run {
 }
 
 pub struct App {
+    /// Windows as they were last tiled, by screen.
+    pub tiled: HashMap<isize, Vec<isize>>,
+    /// The apps of last time were offered already.
+    pub offered: bool,
     pub gfx: Rc<Gfx>,
     pub st: State,
     pub motion: Motion,
@@ -257,6 +265,9 @@ impl App {
         let mut st = State::new(cfg, look);
         st.user = util::user_name();
         st.todos = store::load(&file("todos.json"));
+        st.jotted = store::load(&file("notes.json"));
+        st.session = store::load(&file("session.json"));
+        smooth_core::store::Note::sort(&mut st.jotted);
         st.own = store::load(&file("events.json"));
         st.stash = store::load(&file("stash.json"));
         st.screen = store::load(&file("screen.json"));
@@ -275,6 +286,8 @@ impl App {
             loader: Loader::new(&link),
         };
         let mut a = App {
+            tiled: HashMap::new(),
+            offered: false,
             gfx,
             st,
             motion: Motion::default(),
@@ -593,6 +606,12 @@ impl App {
             Tick::Paste => self.go_on_pasting(),
             Tick::Land => self.land(),
             Tick::Level => self.level(),
+            Tick::Resume => {
+                if !self.st.resume.is_empty() {
+                    self.st.resume.clear();
+                    self.dirty |= topic::PILL;
+                }
+            }
             Tick::Windows => {
                 self.windows();
                 self.look_around();
@@ -1389,6 +1408,51 @@ impl App {
     }
 
     /// Read the list of windows and match them with apps.
+    /// Writes down which apps are open, and the first time the apps are known, offers those of last time.
+    fn remember(&mut self) {
+        if self.st.apps.is_empty() {
+            return;
+        }
+        let open: Vec<String> = self.st.tasks.iter().filter(|t| !t.windows.is_empty()).map(|t| t.id.clone()).collect();
+        if !self.offered {
+            self.offered = true;
+            self.st.resume = self.st.session.offer(crate::views::bar::utc(&self.st), &open);
+            if !self.st.resume.is_empty() {
+                self.dirty |= topic::PILL;
+                // Not answered is no: after two minutes the question goes.
+                self.after(Tick::Resume, 120_000);
+            }
+        }
+        let st = &mut self.st;
+        let was = st.session.apps.clone();
+        st.session.record(open, crate::views::bar::utc(st));
+        if st.session.apps != was {
+            self.unsaved.session = true;
+            self.after(Tick::Save, 5000);
+        }
+    }
+
+    /// With tiling on, every screen whose windows changed is arranged again.
+    pub fn tile(&mut self) {
+        if !self.st.cfg.bar.tiling {
+            self.tiled.clear();
+            return;
+        }
+        let mut by: HashMap<isize, Vec<isize>> = HashMap::new();
+        for w in self.st.wins.iter().filter(|w| !w.minimized && wins::tileable(w.hwnd)) {
+            by.entry(w.monitor).or_default().push(w.hwnd);
+        }
+        self.tiled.retain(|m, _| by.contains_key(m));
+        for (m, now) in by {
+            let before = self.tiled.get(&m).cloned().unwrap_or_default();
+            let order = smooth_core::tile::order(&before, &now);
+            if order != before {
+                wins::tile(m, &order, 10.0);
+                self.tiled.insert(m, order);
+            }
+        }
+    }
+
     pub fn windows(&mut self) {
         let list = self.lister.list();
         let st = &mut self.st;
@@ -1431,6 +1495,8 @@ impl App {
         }
         st.attention.retain(|h| owner.contains_key(h));
         (st.wins, st.owner, st.tasks) = (list, owner, tasks);
+        self.tile();
+        self.remember();
         self.activated();
         // The last window of the app that is being looked at is gone, so there is nothing to look at.
         if matches!(self.panel(), Some(What::Windows(id)) if !self.st.owner.values().any(|o| o == id)) {
@@ -2114,6 +2180,10 @@ impl App {
         }
         self.unsaved.config = true;
         self.after(Tick::Save, 400);
+        if was.bar.tiling != now.bar.tiling {
+            self.tiled.clear();
+            self.after(Tick::Windows, 40);
+        }
         if was.look != now.look || was.general.language != now.general.language {
             if was.look.font != now.look.font {
                 self.gfx.shared.set_family(&now.look.font);
@@ -2194,6 +2264,12 @@ impl App {
         }
         if u.todos {
             ok &= store::save(&file("todos.json"), &st.todos).is_ok();
+        }
+        if u.session {
+            ok &= store::save(&file("session.json"), &st.session).is_ok();
+        }
+        if u.jotted {
+            ok &= store::save(&file("notes.json"), &st.jotted).is_ok();
         }
         if u.own {
             ok &= store::save(&file("events.json"), &st.own).is_ok();

@@ -255,7 +255,7 @@ fn shortcuts(ui: &mut Ui, mut a: Rect) {
         (g::PICTURE, tr("Screenshot"), None, Act::Url("ms-screenclip:".into())),
         (g::PICKER, tr("Colour picker"), None, Act::ColorPicker),
         (g::NIGHT, tr("Night light"), None, Act::Url("ms-settings:nightlight".into())),
-        (g::CAST, tr("Cast"), None, Act::Url("ms-settings-connectabledevices:devicediscovery".into())),
+        (g::TILE, tr("Tile"), Some(st.cfg.bar.tiling), Act::Set(Rc::new(|c| c.bar.tiling ^= true))),
         (g::ACCESS, tr("Accessibility"), None, Act::Url("ms-settings:easeofaccess".into())),
     ];
     let mut it = tiles.into_iter();

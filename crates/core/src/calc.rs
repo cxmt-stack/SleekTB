@@ -18,6 +18,49 @@ pub fn eval(src: &str, comma: bool) -> Option<f64> {
     (p.i == p.c.len() && v.is_finite()).then_some(v)
 }
 
+/// The calculator panel: the line as typed, with nothing guessed about what is meant. `249×15%` is fine.
+pub fn keypad(src: &str) -> Option<f64> {
+    let s: String = src.replace('×', "*").replace('÷', "/").replace('−', "-").chars().filter(|c| !c.is_whitespace()).collect();
+    if s.is_empty() {
+        return None;
+    }
+    let mut p = P { c: s.chars().collect(), i: 0, depth: 0 };
+    let v = p.sum()?;
+    (p.i == p.c.len() && v.is_finite()).then_some(v)
+}
+
+/// What a key of the calculator does to the line. `=` replaces it by the result, `C` empties it, `⌫` takes one back.
+/// After `=` a digit starts afresh and an operator goes on with the result.
+pub fn press(line: &str, done: bool, key: char) -> (String, bool) {
+    let op = |c: char| matches!(c, '+' | '−' | '×' | '÷' | '-' | '*' | '/');
+    match key {
+        'C' => (String::new(), false),
+        '⌫' => {
+            let mut s = line.to_string();
+            s.pop();
+            (s, false)
+        }
+        '=' => match keypad(line) {
+            Some(v) => (show(v), true),
+            None => (line.to_string(), false),
+        },
+        k if done && (k.is_ascii_digit() || k == '.' || k == '(') => (k.to_string(), false),
+        k if op(k) => {
+            let mut s = line.to_string();
+            // Two operators in a row: the second one wins, except a minus that makes the next number negative.
+            if s.ends_with(op) && k != '−' {
+                s.pop();
+            }
+            if s.is_empty() && k != '−' {
+                return (s, false);
+            }
+            s.push(k);
+            (s, false)
+        }
+        k => (format!("{line}{k}"), false),
+    }
+}
+
 /// `5,000` → `5000`. What is not grouped in thousands stays as it is: `1,5`, `0,500`.
 fn ungroup(s: &str) -> String {
     let number = |c: char| c.is_ascii_digit() || matches!(c, ',' | '.');
@@ -217,5 +260,27 @@ mod tests {
             assert_eq!(eval(s, false).map(show).unwrap_or_default(), point, "{s}");
             assert_eq!(eval(s, true).map(show).unwrap_or_default(), comma, "{s} where decimals have a comma");
         }
+    }
+    #[test]
+    fn keypad_lines() {
+        let k = |s: &str| keypad(s).map(show);
+        assert_eq!(k("249×15%").as_deref(), Some("37.35"));
+        assert_eq!(k("7÷2").as_deref(), Some("3.5"));
+        assert_eq!(k("42").as_deref(), Some("42"));
+        assert_eq!(k("3−5").as_deref(), Some("-2"));
+        assert_eq!(k("3+"), None);
+        assert_eq!(k(""), None);
+        let mut line = (String::new(), false);
+        for key in "249×15%=".chars() {
+            line = press(&line.0, line.1, key);
+        }
+        assert_eq!(line, ("37.35".to_string(), true));
+        assert_eq!(press(&line.0, line.1, '+'), ("37.35+".to_string(), false));
+        assert_eq!(press(&line.0, line.1, '4'), ("4".to_string(), false));
+        assert_eq!(press("2+", false, '×'), ("2×".to_string(), false));
+        assert_eq!(press("2×", false, '−'), ("2×−".to_string(), false));
+        assert_eq!(press("", false, '×'), (String::new(), false));
+        assert_eq!(press("12", false, '⌫'), ("1".to_string(), false));
+        assert_eq!(press("1+", false, '='), ("1+".to_string(), false));
     }
 }

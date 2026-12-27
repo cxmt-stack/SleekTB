@@ -196,6 +196,29 @@ impl App {
                 }
                 self.todos_changed();
             }
+            Act::MailOpen(account) => {
+                if self.st.toast.as_ref().is_some_and(|t| t.to == To::Mail(account.clone())) {
+                    self.st.toast = None;
+                    self.dirty |= topic::NOTES;
+                }
+                let web = smooth_core::mail::server(&account).1;
+                let url = if web.is_empty() { format!("mailto:{account}") } else { web.to_string() };
+                self.act(Act::Url(url), at);
+            }
+            Act::MailForget(account) => {
+                smooth_platform::mail::forget(&account);
+                self.set(|c| c.feeds.mail.retain(|a| *a != account));
+            }
+            Act::Answer(yes) => {
+                if let Some(c) = self.st.call.take() {
+                    self.dirty |= topic::PILL | topic::NOTES;
+                    if yes {
+                        self.act(Act::NoteOpen(c.note.id), at);
+                    } else {
+                        self.dismiss(c.note.id);
+                    }
+                }
+            }
             Act::Resume(yes) => {
                 let list = std::mem::take(&mut self.st.resume);
                 self.dirty |= topic::PILL;
@@ -607,6 +630,39 @@ impl App {
                     }
                 }
                 clear(self);
+            }
+            Field::MailAddress => {
+                if smooth_core::mail::valid(&text) {
+                    self.set_field(Some(Field::MailPassword));
+                    self.dirty |= topic::EDIT | topic::VIEW;
+                } else if !text.is_empty() {
+                    self.say(tr("That is not an email address"), "");
+                }
+            }
+            Field::MailPassword => {
+                let address = self.st.draft(Field::MailAddress).trim().to_lowercase();
+                let pass = self.st.draft(Field::MailPassword).to_string();
+                if !smooth_core::mail::valid(&address) {
+                    self.set_field(Some(Field::MailAddress));
+                    self.dirty |= topic::EDIT;
+                    return;
+                }
+                if pass.is_empty() {
+                    return;
+                }
+                self.st.drafts.remove(&Field::MailPassword);
+                if !smooth_platform::mail::keep(&address, &pass) {
+                    self.say(tr("The password could not be kept"), tr("Windows did not take it into its vault"));
+                    return;
+                }
+                self.st.drafts.insert(Field::MailAddress, TextBox::default());
+                self.set_field(None);
+                self.dirty |= topic::EDIT | topic::VIEW;
+                self.set(|c| {
+                    if !c.feeds.mail.contains(&address) {
+                        c.feeds.mail.push(address)
+                    }
+                });
             }
             Field::Note => {
                 let now = self.st.now;

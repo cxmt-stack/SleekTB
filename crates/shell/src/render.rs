@@ -98,6 +98,23 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             st.tab = Tab::Notes;
             What::Home
         }
+        "quick-glow" => {
+            st.cfg.look.dials = true;
+            What::Quick(Quick::Main)
+        }
+        "mail" | "settings-mail" => {
+            st.cfg.feeds.mail = vec!["ada@gmail.com".into(), "ada@icloud.com".into()];
+            let m = |uid, from: &str, subject: &str, ago: i64| smooth_core::mail::Mail { uid, from: from.into(), subject: subject.into(), date: date_of(os::util::now() - ago) };
+            st.mail.insert("ada@gmail.com".into(), vec![m(3, "Maya Berg", "Table for six, near the window", 240), m(2, "GitHub", "Your pull request was merged", 3 * 3600)]);
+            st.mail.insert("ada@icloud.com".into(), vec![m(9, "Leo", "Photos from the weekend", 50 * 60)]);
+            if name == "mail" {
+                st.tab = Tab::Mail;
+                What::Home
+            } else {
+                st.drafts.insert(Field::MailAddress, TextBox::new("ada@orange.fr"));
+                What::Settings(Page::Feeds)
+            }
+        }
         "jot" => {
             st.tab = Tab::Write;
             What::Home
@@ -234,6 +251,7 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
                     "agent" => st.agents = Some(vec![agent("Dark theme for the settings", Phase::Question)]),
                     "agents" => st.agents = Some(vec![agent("Dark theme for the settings", Phase::Working), agent("Release notes", Phase::Working)]),
                     "code" => {}
+                    "call" => st.call = st.notes.first().map(|n| Ringing { note: n.clone(), who: "Leo".into(), video: false, until: soon }),
                     "resume" => st.resume = st.apps.iter().take(4).map(|a| a.id.clone()).collect(),
                     "volume" => st.volume_until = Some(soon),
                     "timer" => st.timer = Some(Timer { total: 1500, ends: Instant::now() + Duration::from_secs(1112), paused: None, focus: true }),
@@ -690,4 +708,13 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
     st.wallpapers = os::wallpaper::choices(12);
     st.towns = vec![];
     st
+}
+
+/// A `Date` header for that moment, in UTC.
+fn date_of(utc: i64) -> String {
+    let days = utc.div_euclid(86400);
+    let secs = utc.rem_euclid(86400);
+    let d = smooth_core::date::Date::new(1970, 1, 1).add(days);
+    let mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.m as usize - 1];
+    format!("{} {mon} {} {:02}:{:02}:{:02} +0000", d.d, d.y, secs / 3600, secs / 60 % 60, secs % 60)
 }

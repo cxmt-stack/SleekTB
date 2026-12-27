@@ -53,7 +53,7 @@ fn brightness_never_controls_a_different_screen() {
 pub fn size(st: &State, ctx: Ctx, q: Quick) -> (f32, f32) {
     let h = match q {
         Quick::Main => {
-            let sliders = 1.0 + brightness(st, ctx).is_some() as u8 as f32;
+            let sliders = if st.cfg.look.dials { 2.0 } else { 1.0 + brightness(st, ctx).is_some() as u8 as f32 };
             let n = tray(st).len().div_ceil(TRAY_COLS) as f32;
             PAD * 2.0 + 2.0 * 62.0 + 8.0 + 12.0 + sliders * 48.0 + 2.0 * 66.0 + 8.0 + 12.0 + if n > 0.0 { 28.0 + n * 42.0 + 8.0 } else { 0.0 } + 36.0
         }
@@ -188,15 +188,24 @@ fn main(ui: &mut Ui, mut a: Rect) {
     let saver = st.battery.is_some_and(|b| b.saver) || st.mode == Some(Mode::Efficiency);
     wide(ui, row[1], if saver { g::LEAF } else { g::SPEED }, tr("Power"), plan, saver, Act::Open(What::Quick(Quick::Power)), Some(Act::Open(What::Quick(Quick::Power))));
     a.cut_top(12.0);
-    if let Some(s) = brightness(st, ui.ctx) {
+    if st.cfg.look.dials {
+        dials(ui, a.cut_top(86.0));
+        a.cut_top(10.0);
+    }
+    if let Some(s) = brightness(st, ui.ctx).filter(|_| !st.cfg.look.dials) {
         ui.slider(a.cut_top(38.0), s.level, Some(g::SUN), tr("Brightness"), Slide::Brightness(s.monitor));
         a.cut_top(10.0);
     }
-    let mut volume = a.cut_top(38.0);
-    let button = volume.cut_right(38.0);
-    volume.cut_right(6.0);
-    ui.slider(volume, if st.sound.muted { 0.0 } else { st.sound.volume }, Some(volume_glyph(st)), tr("Volume"), Slide::Volume);
-    a.cut_top(10.0);
+    let button = if st.cfg.look.dials {
+        rect(a.right() - 38.0, a.y - 10.0 - 86.0 + 48.0, 38.0, 38.0)
+    } else {
+        let mut volume = a.cut_top(38.0);
+        let button = volume.cut_right(38.0);
+        volume.cut_right(6.0);
+        ui.slider(volume, if st.sound.muted { 0.0 } else { st.sound.volume }, Some(volume_glyph(st)), tr("Volume"), Slide::Volume);
+        a.cut_top(10.0);
+        button
+    };
 
     let label = tr("Volume mixer");
     let toggle = ui.icon_button(button, if st.mixer { g::UP } else { g::DOWN }, label, Act::Mixer);
@@ -239,6 +248,49 @@ fn main(ui: &mut Ui, mut a: Rect) {
         ui.p.icon(g::MIC, foot.cut_left(20.0), 14.0, c.warn);
         foot.cut_left(6.0);
         ui.text(&tr("{} is listening").replace("{}", &st.app_name(m)), foot, 12.5, 400, c.dim);
+    }
+}
+
+/// Volume and brightness as dials: a ring that glows as far as the value goes, and the number in it.
+/// Dragging across a dial sideways changes it, like a slider.
+fn dials(ui: &mut Ui, mut a: Rect) {
+    let (st, c) = (ui.st, ui.c);
+    a.cut_right(44.0);
+    let out = st.sound.devices.iter().find(|d| d.id == st.sound.device);
+    let volume = if st.sound.muted { 0.0 } else { st.sound.volume };
+    let mut list: Vec<(f32, char, &str, String, Slide)> = vec![(volume, volume_glyph(st), tr("Volume"), out.map_or(String::new(), |d| d.name.clone()), Slide::Volume)];
+    if let Some(s) = brightness(st, ui.ctx) {
+        list.push((s.level, g::SUN, tr("Brightness"), String::new(), Slide::Brightness(s.monitor)));
+    }
+    let n = list.len();
+    for ((v, gl, name, sub, slide), r) in list.into_iter().zip(a.columns(n, 8.0)) {
+        ui.card(r);
+        let mut q = r.inset(12.0, 8.0);
+        // Two dials share the row: each has its name below instead of beside it.
+        let below = n > 1;
+        let ring = if below { q.cut_top(56.0).center(56.0, 56.0) } else { q.cut_left(q.h) };
+        let (cx, cy, rad) = (ring.cx(), ring.cy(), ring.h / 2.0 - 4.0);
+        // The glow: the same arc, wider and faint, under the sharp one.
+        ui.p.arc(cx, cy, rad, 9.0, 0.0, v, c.accent.alpha(0.22));
+        ui.p.ring(cx, cy, rad, 4.0, v, c.accent, c.track);
+        let pct = (v * 100.0).round() as u32;
+        ui.center(&pct.to_string(), rect(ring.x, ring.y - 6.0, ring.w, ring.h), 17.0, 600, c.text);
+        ui.p.icon(gl, rect(ring.x, ring.cy() + 6.0, ring.w, 14.0), 10.0, c.dim);
+        if !below {
+            q.cut_left(12.0);
+        }
+        if below {
+            ui.center(if sub.is_empty() { name } else { &sub }, q.inset(-6.0, 0.0), 12.0, 600, c.dim);
+        } else if sub.is_empty() {
+            ui.text(name, q, 14.0, 600, c.text);
+        } else {
+            ui.text(name, rect(q.x, q.cy() - 19.0, q.w, 20.0), 14.0, 600, c.text);
+            ui.text(&sub, rect(q.x, q.cy() + 1.0, q.w, 18.0), 12.0, 400, c.dim);
+        }
+        let s = ui.spot(r, name, 18.0, Act::Slide(slide));
+        s.role = Role::Slider;
+        s.glow = None;
+        s.value = v;
     }
 }
 

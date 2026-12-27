@@ -14,7 +14,11 @@ const LIST: f32 = 186.0;
 
 fn tabs(st: &State) -> Vec<Tab> {
     let h = &st.cfg.home;
-    [(h.stash, Tab::Stash), (h.todo, Tab::Todo), (h.notifications, Tab::Notes), (h.notes, Tab::Write), (h.calculator, Tab::Calc)].into_iter().filter(|t| t.0).map(|t| t.1).collect()
+    [(h.stash, Tab::Stash), (h.todo, Tab::Todo), (h.notifications, Tab::Notes), (h.notes, Tab::Write), (h.calculator, Tab::Calc), (!st.cfg.feeds.mail.is_empty(), Tab::Mail)]
+        .into_iter()
+        .filter(|t| t.0)
+        .map(|t| t.1)
+        .collect()
 }
 /// The tab on show; the chosen one may have been switched off.
 fn tab(st: &State) -> Option<Tab> {
@@ -96,6 +100,7 @@ pub fn draw(ui: &mut Ui) {
                     Tab::Notes => (tr("Alerts"), st.unread()),
                     Tab::Write => (tr("Notes"), 0),
                     Tab::Calc => (tr("Calculator"), 0),
+                    Tab::Mail => (tr("Mail"), st.mail.values().map(Vec::len).sum()),
                 };
                 (if n > 0 { format!("{name}  {n}") } else { name.to_string() }, t == on, Act::Tab(t))
             })
@@ -133,9 +138,16 @@ pub fn draw(ui: &mut Ui) {
                 Tab::Notes => ui.empty(list, g::BELL, tr("No notifications"), tr("Enjoy the quiet")),
                 Tab::Write => ui.empty(list, g::NOTE, tr("No notes yet"), tr("A first line becomes the title")),
                 Tab::Calc => {}
+                Tab::Mail if !st.mail_trouble.is_empty() => {
+                    let (a, e) = st.mail_trouble.iter().next().map(|(a, e)| (a.as_str(), tr(e))).unwrap_or_default();
+                    ui.empty(rect(list.x, list.y, list.w, list.h - 40.0), g::MAIL, e, a);
+                    let b = rect(list.cx() - 80.0, list.bottom() - 44.0, 160.0, 32.0);
+                    ui.button(b, None, tr("Open settings"), Kind::Normal, Act::Open(What::Settings(Page::Feeds)));
+                }
+                Tab::Mail => ui.empty(list, g::MAIL, tr("Inbox zero"), tr("No unread mail")),
             }
         } else {
-            let extra = if matches!(on, Tab::Todo | Tab::Write) { 0.0 } else { 34.0 };
+            let extra = if matches!(on, Tab::Todo | Tab::Write | Tab::Mail) { 0.0 } else { 34.0 };
             ui.out.body = Some((list, rows as f32 * row_height(on) + extra));
         }
     }
@@ -277,6 +289,7 @@ fn rows(st: &State, t: Tab) -> usize {
         Tab::Notes => st.notes.len(),
         Tab::Write => st.jotted.len(),
         Tab::Calc => 0,
+        Tab::Mail => st.mail.values().map(Vec::len).sum(),
     }
 }
 fn row_height(t: Tab) -> f32 {
@@ -286,6 +299,7 @@ fn row_height(t: Tab) -> f32 {
         Tab::Notes => 62.0,
         Tab::Write => 46.0,
         Tab::Calc => 0.0,
+        Tab::Mail => 50.0,
     }
 }
 pub fn ago(st: &State, utc: i64) -> String {
@@ -400,6 +414,27 @@ pub fn body(ui: &mut Ui) {
             }
         }
         Tab::Calc => {}
+        Tab::Mail => {
+            let several = st.mail.len() > 1;
+            let mut all: Vec<(&String, &smooth_core::mail::Mail)> = st.mail.iter().flat_map(|(a, v)| v.iter().map(move |m| (a, m))).collect();
+            all.sort_by_key(|(_, m)| std::cmp::Reverse(smooth_core::mail::when(&m.date)));
+            for (account, m) in all {
+                let mut r = a.cut_top(h);
+                let hit = rect(r.x, r.y + 1.0, r.w, h - 2.0);
+                ui.spot(hit, &format!("{}: {}", m.from, m.subject), 12.0, Act::MailOpen(account.clone()));
+                r.cut_left(8.0);
+                let tile = r.cut_left(32.0).center(32.0, 32.0);
+                let initial = m.from.chars().find(|c| c.is_alphanumeric()).map(|c| c.to_uppercase().to_string()).unwrap_or_default();
+                ui.p.circle(tile.cx(), tile.cy(), 16.0, c.accent.alpha(0.22));
+                ui.center(&initial, tile, 13.5, 600, c.accent);
+                r.cut_left(10.0);
+                let when = smooth_core::mail::when(&m.date).map(|t| ago(st, t)).unwrap_or_default();
+                ui.right(&when, rect(r.right() - 60.0, r.y + 7.0, 56.0, 16.0), 11.5, 400, c.faint);
+                let from = if several { format!("{} · {}", m.from, account.split('@').next().unwrap_or("")) } else { m.from.clone() };
+                ui.text(&from, rect(r.x, r.y + 5.0, r.w - 66.0, 20.0), 13.0, 600, c.text);
+                ui.text(if m.subject.is_empty() { tr("(no subject)") } else { &m.subject }, rect(r.x, r.y + 25.0, r.w, 18.0), 12.0, 400, c.dim);
+            }
+        }
     }
 }
 

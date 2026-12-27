@@ -178,6 +178,8 @@ pub struct Look {
     pub speed: MotionSpeed,
     pub marquee: bool,
     pub album_colour: bool,
+    /// Volume and brightness as glowing dials you read at a glance, instead of sliders.
+    pub dials: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -286,6 +288,8 @@ pub struct Games {
 pub struct Feeds {
     pub github: String,
     pub calendars: Vec<String>,
+    /// Email addresses whose inbox is read. Their app passwords are in the Windows vault.
+    pub mail: Vec<String>,
     pub clipboard: bool,
 }
 
@@ -337,6 +341,7 @@ impl Default for Look {
             speed: MotionSpeed::Normal,
             marquee: true,
             album_colour: true,
+            dials: false,
         }
     }
 }
@@ -392,7 +397,7 @@ impl Default for Games {
 }
 impl Default for Feeds {
     fn default() -> Self {
-        Self { github: String::new(), calendars: vec![], clipboard: true }
+        Self { github: String::new(), calendars: vec![], mail: vec![], clipboard: true }
     }
 }
 

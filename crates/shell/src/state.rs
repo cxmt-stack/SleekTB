@@ -100,6 +100,7 @@ pub enum Tab {
     /// Notes of your own.
     Write,
     Calc,
+    Mail,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -123,6 +124,14 @@ pub enum Field {
     Note,
     /// The line of the calculator.
     Calc,
+    MailAddress,
+    /// An app password; never shown, copied or read out.
+    MailPassword,
+}
+impl Field {
+    pub fn secret(self) -> bool {
+        matches!(self, Field::WifiPassword | Field::MailPassword)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -197,6 +206,12 @@ pub enum Act {
     Edit(String),
     TodoDone(usize),
     TodoDelete(usize),
+    /// Read this account's mail where it lives, in the browser.
+    MailOpen(String),
+    /// Stop reading this account, and forget its password.
+    MailForget(String),
+    /// Take the call, which brings up the app it rings in, or put it away.
+    Answer(bool),
     /// Open the apps of last time again, or not.
     Resume(bool),
     /// A key of the calculator.
@@ -297,6 +312,17 @@ pub enum To {
     /// A thread of T3 Code.
     Thread(String),
     Update,
+    /// The inbox of this address.
+    Mail(String),
+}
+
+/// A call announced by a notification.
+#[derive(Clone, Debug)]
+pub struct Ringing {
+    pub note: os::notify::Note,
+    pub who: String,
+    pub video: bool,
+    pub until: Instant,
 }
 
 /// What is known about new versions.
@@ -348,6 +374,8 @@ pub struct Shot {
 /// What the pill is showing while closed; the first that applies.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Pill {
+    /// Somebody is calling.
+    Call,
     /// Agents that wait or work, when there is nothing else to tell.
     Agents,
     Volume,
@@ -431,6 +459,12 @@ pub struct State {
     pub session: smooth_core::session::Session,
     /// What the pill offers to open again; empty once answered.
     pub resume: Vec<String>,
+    /// A call that is ringing.
+    pub call: Option<Ringing>,
+    /// What is unread, by account, newest first.
+    pub mail: BTreeMap<String, Vec<smooth_core::mail::Mail>>,
+    /// Why an account could not be read.
+    pub mail_trouble: BTreeMap<String, &'static str>,
     pub stash: Stash,
     pub screen: ScreenTime,
     pub accounts: Vec<Plan>,
@@ -521,6 +555,9 @@ impl State {
             calc_done: false,
             session: Default::default(),
             resume: vec![],
+            call: None,
+            mail: BTreeMap::new(),
+            mail_trouble: BTreeMap::new(),
             stash: Default::default(),
             screen: Default::default(),
             accounts: vec![],
@@ -628,7 +665,9 @@ impl State {
         let now = Instant::now();
         let toast = self.toast.as_ref().map(|t| t.until).filter(|t| *t > now);
         let shot = self.shot.map(|s| s.until).filter(|t| *t > now);
-        if self.volume_until.is_some_and(|t| t > now) {
+        if self.call.as_ref().is_some_and(|c| c.until > now) {
+            Pill::Call
+        } else if self.volume_until.is_some_and(|t| t > now) {
             Pill::Volume
         } else if shot.is_some() && shot > toast {
             // Of these two whichever came last.

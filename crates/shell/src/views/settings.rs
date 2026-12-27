@@ -227,6 +227,7 @@ fn rows(l: &mut List, p: Page) {
                 l.ui.slider(r, (cfg.look.tint - 0.3) / 0.65, None, tr("Tint"), Slide::Tint);
             }
             accent(l);
+            l.pick(tr("Volume and brightness"), tr("Glow: dials you read at a glance"), picks!(cfg.look.dials, look.dials; tr("Sliders") => false, tr("Glow") => true));
             l.field(tr("Typeface"), tr("Name of an installed font; empty for the system one"), Field::Font, "Segoe UI");
             l.section(tr("Motion"));
             l.pick(tr("Character"), "", picks!(cfg.look.style, look.style; tr("Springy") => MotionStyle::Springy, tr("Calm") => MotionStyle::Calm));
@@ -457,6 +458,22 @@ fn rows(l: &mut List, p: Page) {
                 );
             }
             l.field(tr("Add a calendar"), tr("Private .ics address from Google, Outlook or Apple"), Field::Calendar, "https://…");
+            l.section(tr("Email"));
+            l.note(tr("All your email in one place: Gmail, iCloud, Outlook, Orange, Free… as many as you like. Unread mail shows in the home panel, and the pill tells about new mail."));
+            for a in &cfg.feeds.mail {
+                let n = st.mail.get(a).map_or(0, |m| m.len());
+                let sub = match (st.mail_trouble.get(a), st.mail.get(a)) {
+                    (Some(e), _) => tr(e).to_string(),
+                    (None, Some(_)) => smooth_core::i18n::plural(n as u64, "unread", "unread"),
+                    (None, None) => tr("Looking…").to_string(),
+                };
+                l.button(a, &sub, tr("Remove"), Act::MailForget(a.clone()));
+            }
+            l.field(tr("Add an account"), tr("Your email address"), Field::MailAddress, "you@gmail.com");
+            if smooth_core::mail::valid(st.draft(Field::MailAddress).trim()) || st.field == Some(Field::MailPassword) {
+                l.field(tr("App password"), tr("Made in the security settings of your account; Enter connects"), Field::MailPassword, tr("App password"));
+            }
+            l.note(tr("The password goes into the Windows vault, on this PC only. The inbox is only read, nothing is marked or moved."));
             l.section(tr("Accounts"));
             l.field("GitHub", tr("Shows public contributions of this user"), Field::Github, tr("User name"));
         }

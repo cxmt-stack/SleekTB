@@ -62,7 +62,7 @@ pub fn size(st: &State, sh: &Shared, ctx: Ctx, i: Island) -> (f32, f32) {
 }
 pub fn pill_height(st: &State) -> f32 {
     match st.pill() {
-        Pill::Toast => 62.0,
+        Pill::Toast | Pill::Call => 62.0,
         _ => PILL_H,
     }
 }
@@ -119,6 +119,7 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
                         To::Sender => Act::NoteOpen(t.note.id),
                         To::Thread(id) => Act::Agent(id.clone()),
                         To::Update => Act::Open(What::Update),
+                        To::Mail(a) => Act::MailOpen(a.clone()),
                     },
                 )
             }
@@ -129,6 +130,7 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
             Pill::Shot => (tr("Screenshot").into(), Act::Open(What::Shot)),
             Pill::Code => (format!("{}: {}", tr("Copy"), st.code.as_ref()?.digits), Act::CopyCode),
             Pill::Resume => (tr("Pick up where you left off?").into(), Act::Resume(true)),
+            Pill::Call => (tr("{} is calling").replace("{}", &st.call.as_ref()?.who), Act::Answer(true)),
             Pill::Media => (st.track.as_ref().map(|t| format!("{} – {}", t.title, t.artist))?, Act::Toggle(What::Home)),
             _ => (tr("Home").to_string(), Act::Toggle(What::Home)),
         }),
@@ -704,6 +706,30 @@ fn pill(f: &mut Flow, st: &State) {
             f.gap(10.0);
             f.icon(if k.copied { g::CHECK } else { g::COPY }, 14.0, if k.copied { c.good } else { c.dim });
             f.gap(18.0);
+        }
+        Pill::Call => {
+            let Some(call) = &st.call else { return };
+            f.gap(14.0);
+            f.add(34.0, |ui, r| ui.sender(&call.note, r.center(34.0, 34.0)));
+            f.gap(12.0);
+            let sub = format!("{} · {}", call.note.app, if call.video { tr("Video call") } else { tr("Calling you") });
+            let w = f.sh.measure(&call.who, 13.5, 600, None).0.max(f.sh.measure(&sub, 12.0, 400, None).0).clamp(90.0, 220.0).ceil() + 2.0;
+            f.add(w, |ui, r| {
+                ui.text(&call.who, rect(r.x, 11.0, r.w, 20.0), 13.5, 600, c.text);
+                ui.text(&sub, rect(r.x, 31.0, r.w, 18.0), 12.0, 400, c.dim);
+            });
+            f.gap(12.0);
+            for (yes, label, col) in [(false, tr("Decline"), c.bad), (true, tr("Answer"), c.good)] {
+                let bw = f.sh.measure(label, 12.5, 600, None).0.ceil() + 30.0;
+                f.add(bw, |ui, r| {
+                    let b = r.center(bw, 32.0);
+                    ui.p.fill(b, 16.0, col);
+                    ui.center(label, b, 12.5, 600, smooth_core::color::Color::WHITE);
+                    ui.spot(b, label, 16.0, Act::Answer(yes));
+                });
+                f.gap(6.0);
+            }
+            f.gap(8.0);
         }
         Pill::Resume => {
             f.gap(10.0);

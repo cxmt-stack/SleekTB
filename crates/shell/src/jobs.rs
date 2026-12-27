@@ -55,6 +55,8 @@ pub enum Msg {
     Towns(Vec<Town>),
     Events(Vec<Event>),
     Github(Vec<(Date, u8, u32)>),
+    /// The unread mail of an account, or why it could not be read.
+    Mail(String, Result<Vec<smooth_core::mail::Mail>, &'static str>),
     Limits(Vec<Plan>, Found),
     Release(crate::update::Answer),
     /// How much of the new version is here, 0–1.
@@ -356,6 +358,16 @@ pub fn calendars(link: &Link, urls: Vec<String>) {
 }
 fn hash(s: &str) -> u64 {
     s.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3))
+}
+/// Reads the inboxes, one thread for each so that a slow server holds up only itself.
+pub fn mail(link: &Link, accounts: Vec<String>) {
+    for a in accounts {
+        let link = link.clone();
+        thread("mail", move || {
+            let r = os::mail::unread(&a, 30);
+            link.send(Msg::Mail(a, r));
+        });
+    }
 }
 pub fn github(link: &Link, user: &str) {
     if user.is_empty() || !user.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {

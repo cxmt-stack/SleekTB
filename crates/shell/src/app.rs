@@ -37,6 +37,8 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tick {
     Minute,
+    /// Time to look at the inboxes again.
+    Mail,
     /// The question about the apps of last time goes unanswered.
     Resume,
     Second,
@@ -364,7 +366,7 @@ impl App {
         a.wallpaper();
         a.power();
         let now = Instant::now();
-        for t in [Tick::Minute, Tick::Weather, Tick::Calendars, Tick::Github, Tick::Limits, Tick::Agents, Tick::Look] {
+        for t in [Tick::Minute, Tick::Weather, Tick::Calendars, Tick::Github, Tick::Mail, Tick::Limits, Tick::Agents, Tick::Look] {
             a.at(t, now);
         }
         a.arrived();
@@ -685,6 +687,13 @@ impl App {
                     self.after(Tick::Calendars, 30 * 60_000);
                 }
             }
+            Tick::Mail => {
+                let accounts = self.st.cfg.feeds.mail.clone();
+                if !accounts.is_empty() {
+                    jobs::mail(&self.link, accounts);
+                    self.after(Tick::Mail, 5 * 60_000);
+                }
+            }
             Tick::Github => {
                 if !self.st.cfg.feeds.github.is_empty() {
                     jobs::github(&self.link, &self.st.cfg.feeds.github);
@@ -792,7 +801,7 @@ impl App {
             Ev::Resumed => {
                 self.after(Tick::Display, 800);
                 self.after(Tick::Minute, 0);
-                for t in [Tick::Weather, Tick::Calendars, Tick::Github] {
+                for t in [Tick::Weather, Tick::Calendars, Tick::Github, Tick::Mail] {
                     self.later(t, 8000);
                 }
                 let _ = self.to.net.send(net::Cmd::Refresh);
@@ -1125,6 +1134,42 @@ impl App {
             Msg::Events(v) => {
                 st.events = v;
                 self.dirty |= topic::AGENDA;
+            }
+            Msg::Mail(account, r) => {
+                if !self.st.cfg.feeds.mail.contains(&account) {
+                    return;
+                }
+                match r {
+                    Ok(list) => {
+                        self.st.mail_trouble.remove(&account);
+                        // What is new since the last look is told about; the first look only fills the list.
+                        let fresh: Vec<_> = match self.st.mail.get(&account) {
+                            Some(was) => list.iter().filter(|m| !was.iter().any(|w| w.uid == m.uid)).cloned().collect(),
+                            None => vec![],
+                        };
+                        self.st.mail.insert(account.clone(), list);
+                        if let Some(m) = fresh.first() {
+                            let more = if fresh.len() > 1 { format!(" (+{})", fresh.len() - 1) } else { String::new() };
+                            let n = notify::Note {
+                                id: 0,
+                                app: tr("Mail").into(),
+                                aumid: String::new(),
+                                title: m.from.clone(),
+                                body: format!("{}{more}", m.subject),
+                                at: util::now(),
+                                face: None,
+                                link: None,
+                            };
+                            if !self.quiet() {
+                                self.st.toast = Some(Toast { note: n, until: Instant::now() + Duration::from_secs(self.st.cfg.alerts.seconds as u64), to: To::Mail(account) });
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        self.st.mail_trouble.insert(account, e);
+                    }
+                }
+                self.dirty |= topic::LISTS | topic::NOTES | topic::VIEW;
             }
             Msg::Github(v) => {
                 st.github = v;
@@ -1890,6 +1935,11 @@ impl App {
             notify::Event::All(v, new) => {
                 self.st.notes_denied = false;
                 self.st.notes = v;
+                // The app takes its notification away when the call is answered or ends.
+                if self.st.call.as_ref().is_some_and(|c| c.note.id != 0 && !self.st.notes.iter().any(|n| n.id == c.note.id)) {
+                    self.st.call = None;
+                    self.dirty |= topic::PILL;
+                }
                 // Pictures of people go when their messages do.
                 let notes = &self.st.notes;
                 self.st.icons.borrow_mut().retain(|k, _| k.strip_prefix(FACE).is_none_or(|p| notes.iter().any(|n| n.face.as_ref().is_some_and(|f| f.path == p))));
@@ -1919,6 +1969,13 @@ impl App {
             return;
         }
         let secs = Duration::from_secs(self.st.cfg.alerts.seconds as u64);
+        if let Some(c) = smooth_core::calls::find(&n.app, &n.title, &n.body) {
+            // A call rings even in focus: it is a person, now. It is answered in its own app.
+            self.st.call = Some(crate::state::Ringing { note: n, who: c.who, video: c.video, until: Instant::now() + Duration::from_secs(30) });
+            self.after(Tick::Pill, 30_000);
+            self.dirty |= topic::PILL | topic::NOTES;
+            return;
+        }
         if self.st.cfg.alerts.codes {
             if let Some(d) = smooth_core::codes::find(&format!("{}\n{}", n.title, n.body)) {
                 let from = if n.title.is_empty() { n.app.clone() } else { n.title.clone() };
@@ -2235,6 +2292,12 @@ impl App {
         }
         if now.general.updates && !was.general.updates {
             self.look_for_update();
+        }
+        if was.feeds.mail != now.feeds.mail {
+            let keep = &now.feeds.mail;
+            self.st.mail.retain(|a, _| keep.contains(a));
+            self.st.mail_trouble.retain(|a, _| keep.contains(a));
+            self.later(Tick::Mail, 0);
         }
         if was.feeds.github != now.feeds.github {
             self.st.github.clear();

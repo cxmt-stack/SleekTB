@@ -37,6 +37,8 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tick {
     Minute,
+    /// The next line of the lyrics starts.
+    Lyrics,
     /// Time to look at the inboxes again.
     Mail,
     /// The question about the apps of last time goes unanswered.
@@ -165,6 +167,8 @@ pub struct App {
     pub tiled: HashMap<isize, Vec<isize>>,
     /// The apps of last time were offered already.
     pub offered: bool,
+    /// The song whose lyrics were last asked for.
+    pub lyrics_asked: Option<String>,
     /// Where the next window of an app goes, until when.
     pub placing: HashMap<String, (smooth_core::Rect, Instant)>,
     /// A workspace is opening: its windows are arranged as they come, until then.
@@ -300,6 +304,7 @@ impl App {
             tiled: HashMap::new(),
             offered: false,
             placing: HashMap::new(),
+            lyrics_asked: None,
             arranging: None,
             gfx,
             st,
@@ -628,6 +633,10 @@ impl App {
             Tick::Paste => self.go_on_pasting(),
             Tick::Land => self.land(),
             Tick::Level => self.level(),
+            Tick::Lyrics => {
+                self.dirty |= topic::MEDIA;
+                self.lyrics_tick();
+            }
             Tick::Resume => {
                 if !self.st.resume.is_empty() {
                     self.st.resume.clear();
@@ -983,6 +992,8 @@ impl App {
                 }
                 st.track = t;
                 self.dirty |= topic::MEDIA;
+                self.want_lyrics();
+                self.lyrics_tick();
             }
             Msg::Levels(v) => {
                 let playing = st.track.as_ref().is_some_and(|t| t.playing);
@@ -1201,6 +1212,11 @@ impl App {
             Msg::Discord(v) => {
                 st.discord = v;
                 self.dirty |= topic::PILL | topic::SOUND | topic::VIEW;
+            }
+            Msg::Lyrics(key, l) => {
+                st.lyrics = Some((key, l));
+                self.dirty |= topic::MEDIA;
+                self.lyrics_tick();
             }
             Msg::Downloads(v) => {
                 // Coming or going changes the bar; a new number only the island.
@@ -1521,6 +1537,32 @@ impl App {
         }
     }
 
+    /// Asks for the lyrics of what is playing, once per song, if they are wanted.
+    pub fn want_lyrics(&mut self) {
+        let Some(t) = &self.st.track else { return };
+        if !self.st.cfg.home.lyrics || t.title.is_empty() {
+            return;
+        }
+        let key = crate::views::player::lyrics_key(t);
+        if self.st.lyrics.as_ref().is_some_and(|l| l.0 == key) || self.lyrics_asked.as_deref() == Some(key.as_str()) {
+            return;
+        }
+        self.lyrics_asked = Some(key.clone());
+        jobs::lyrics(&self.link, key, t.title.clone(), t.artist.clone(), t.duration);
+    }
+    /// While the player is open and the song plays, it is painted again when the next line starts, and only then.
+    pub fn lyrics_tick(&mut self) {
+        self.cancel(Tick::Lyrics);
+        if self.panel() != Some(&What::Player) {
+            return;
+        }
+        let Some(t) = self.st.track.as_ref().filter(|t| t.playing) else { return };
+        let Some((_, Some(l))) = self.st.lyrics.as_ref().filter(|l| l.0 == crate::views::player::lyrics_key(t)) else { return };
+        if let Some(ms) = smooth_core::lyrics::until_next(&l.synced, (t.now() * 1000.0) as i64) {
+            self.after(Tick::Lyrics, (ms.max(30) + 15) as u64);
+        }
+    }
+
     /// New windows of apps that are being opened again go where they were.
     fn place(&mut self, fresh: &[isize]) {
         let now = Instant::now();
@@ -1815,6 +1857,10 @@ impl App {
 
     /// Open a panel. `from`: what it belongs to; found out when not given.
     pub fn open(&mut self, what: What, monitor: Option<isize>, from: Option<Rect>) {
+        if what == What::Player {
+            self.after(Tick::Lyrics, 1);
+            self.want_lyrics();
+        }
         self.clear_tray_menu();
         self.close_menu();
         self.cancel(Tick::Unhover);
@@ -2323,6 +2369,9 @@ impl App {
         }
         self.unsaved.config = true;
         self.after(Tick::Save, 400);
+        if now.home.lyrics && !was.home.lyrics {
+            self.want_lyrics();
+        }
         if was.look.desktop_menu != now.look.desktop_menu {
             os::shellmenu::ON.store(now.look.desktop_menu, std::sync::atomic::Ordering::Relaxed);
         }

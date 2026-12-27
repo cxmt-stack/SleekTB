@@ -3,6 +3,7 @@ pub mod bar;
 pub mod clips;
 pub mod home;
 pub mod menu;
+pub mod player;
 pub mod quick;
 pub mod settings;
 pub mod start;
@@ -69,6 +70,7 @@ pub fn title(st: &State, w: &What) -> String {
         What::Tip(t) => t.clone(),
         What::Island(i) | What::Widget(i) => settings::island_name(*i).into(),
         What::Voice => "Discord".into(),
+        What::Player => tr("Now playing").into(),
     }
 }
 
@@ -104,6 +106,7 @@ pub fn topics(w: &What) -> u32 {
         What::Tip(_) => 0,
         What::Settings(_) | What::Welcome(_) => VIEW | EDIT | ICONS | UPDATE,
         What::Voice => SOUND | PRIVACY | ICONS | VIEW,
+        What::Player => MEDIA | SOUND | ICONS | VIEW,
     }
 }
 
@@ -178,6 +181,7 @@ pub fn size(st: &State, sh: &Shared, ctx: Ctx, w: &What) -> (f32, f32) {
         What::Settings(_) => (settings::W.min(ctx.w - 24.0), settings::H.min(ctx.h - 90.0)),
         What::Welcome(_) => welcome::SIZE,
         What::Voice => voice::size(st),
+        What::Player => (player::SIZE.0.min(ctx.w - 24.0), player::SIZE.1.min(ctx.h - 90.0)),
     }
 }
 
@@ -226,6 +230,7 @@ pub fn draw(ui: &mut Ui, w: &What) {
         What::Settings(p) => settings::draw(ui, *p),
         What::Welcome(n) => welcome::draw(ui, *n),
         What::Voice => voice::draw(ui),
+        What::Player => player::draw(ui),
     }
 }
 
@@ -237,6 +242,7 @@ pub fn body(ui: &mut Ui, w: &What) {
         What::Clips => clips::body(ui),
         What::Quick(q) => quick::body(ui, *q),
         What::Settings(p) => settings::body(ui, *p),
+        What::Player => player::body(ui),
         What::Update => update::body(ui),
         What::Widget(_) | What::Weather | What::Windows(_) => widgets::body(ui, w),
         _ => {}

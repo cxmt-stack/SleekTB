@@ -47,6 +47,8 @@ pub enum What {
     Welcome(u8),
     /// A call in Discord.
     Voice,
+    /// What is playing, full size, with its lyrics.
+    Player,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -494,6 +496,8 @@ pub struct State {
     pub resume: Vec<String>,
     /// A call that is ringing.
     pub call: Option<Ringing>,
+    /// Lyrics of the song they were asked for (artist and title); `None` when there are none.
+    pub lyrics: Option<(String, Option<smooth_core::lyrics::Lyrics>)>,
     /// What is on its way, from the browsers, torrent programs and Steam.
     pub downloads: Vec<smooth_core::downloads::Download>,
     /// What Discord itself says about the call, once Smooth is signed in to it.
@@ -603,6 +607,7 @@ impl State {
             voice_deaf: false,
             discord: Default::default(),
             downloads: vec![],
+            lyrics: None,
             mail: BTreeMap::new(),
             mail_trouble: BTreeMap::new(),
             stash: Default::default(),

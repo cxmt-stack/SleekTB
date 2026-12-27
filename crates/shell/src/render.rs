@@ -190,6 +190,30 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
                 e("Personalize", 74, 0),
             ]))
         }
+        "player" | "player-off" | "player-plain" => {
+            st.cfg.home.lyrics = name != "player-off";
+            let t = st.track.as_ref().unwrap();
+            let key = crate::views::player::lyrics_key(t);
+            let at = (t.now() * 1000.0) as i64;
+            let words = [
+                "Northern lights above the bay",
+                "We drove until the morning came",
+                "Your hand was cold, the radio low",
+                "And every station sang the same",
+                "Hold on, hold on",
+                "The quiet hours are ours to keep",
+                "Hold on, hold on",
+                "Until the city falls asleep",
+            ];
+            let synced = words.iter().enumerate().map(|(i, w)| (at - 9_000 + i as i64 * 4_000, w.to_string())).collect();
+            let l = if name == "player-plain" {
+                smooth_core::lyrics::Lyrics { plain: words.iter().map(|w| w.to_string()).collect(), ..Default::default() }
+            } else {
+                smooth_core::lyrics::Lyrics { synced, ..Default::default() }
+            };
+            st.lyrics = Some((key, Some(l)));
+            What::Player
+        }
         "jot" => {
             st.tab = Tab::Write;
             What::Home

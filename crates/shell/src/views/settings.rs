@@ -307,6 +307,7 @@ fn rows(l: &mut List, p: Page) {
             l.toggle(tr("Calendar"), "", cfg.home.calendar, |c| c.home.calendar ^= true);
             l.toggle(tr("Notes"), tr("Your own, kept on this PC"), cfg.home.notes, |c| c.home.notes ^= true);
             l.toggle(tr("Calculator"), "", cfg.home.calculator, |c| c.home.calculator ^= true);
+            l.toggle(tr("Lyrics"), tr("From lrclib.net, which then hears the title and artist of each song"), cfg.home.lyrics, |c| c.home.lyrics ^= true);
             l.section(tr("Focus"));
             l.pick(tr("Length"), "", picks!(cfg.home.focus_minutes, home.focus_minutes; "15" => 15, "25" => 25, "45" => 45, "60" => 60, "90" => 90));
         }

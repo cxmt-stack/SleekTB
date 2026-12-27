@@ -56,6 +56,8 @@ pub enum Msg {
     Events(Vec<Event>),
     Github(Vec<(Date, u8, u32)>),
     Downloads(Vec<smooth_core::downloads::Download>),
+    /// The lyrics of a song, by what it is known by.
+    Lyrics(String, Option<smooth_core::lyrics::Lyrics>),
     DesktopMenu(Option<os::shellmenu::Shown>),
     Discord(os::discord::Voice),
     /// The unread mail of an account, or why it could not be read.
@@ -362,6 +364,32 @@ pub fn calendars(link: &Link, urls: Vec<String>) {
 fn hash(s: &str) -> u64 {
     s.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3))
 }
+/// The lyrics of one song: from the copy kept on disk, or else asked of lrclib.net once and kept.
+pub fn lyrics(link: &Link, key: String, title: String, artist: String, seconds: f64) {
+    use smooth_core::lyrics as l;
+    let link = link.clone();
+    thread("lyrics", move || {
+        let dir = data_dir().join("lyrics");
+        let file = dir.join(format!("{:016x}.json", hash(&key)));
+        let text = match std::fs::read_to_string(&file) {
+            Ok(t) => t,
+            Err(_) => {
+                let mut t = os::web::get(&l::url(&title, &artist, seconds)).unwrap_or_default();
+                if l::from_answer(&t).is_none() {
+                    t = os::web::get(&l::search_url(&l::plain_title(&title), l::first_artist(&artist))).unwrap_or_default();
+                }
+                // Nothing found is worth keeping too, so it is not asked for again; a failed network is not.
+                if !t.is_empty() {
+                    let _ = std::fs::create_dir_all(&dir);
+                    let _ = smooth_core::store::write_atomic(&file, t.as_bytes());
+                }
+                t
+            }
+        };
+        link.send(Msg::Lyrics(key, l::from_answer(&text)));
+    });
+}
+
 /// Reads the inboxes, one thread for each so that a slow server holds up only itself.
 pub fn mail(link: &Link, accounts: Vec<String>) {
     for a in accounts {

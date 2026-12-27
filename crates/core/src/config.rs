@@ -282,6 +282,8 @@ pub struct Home {
     /// Notes of your own.
     pub notes: bool,
     pub calculator: bool,
+    /// Lyrics in the player, from lrclib.net.
+    pub lyrics: bool,
     pub focus_minutes: i64,
 }
 
@@ -417,7 +419,7 @@ impl Default for Bar {
 }
 impl Default for Home {
     fn default() -> Self {
-        Self { media: true, timer: true, stash: true, todo: true, notifications: true, calendar: true, notes: true, calculator: true, focus_minutes: 25 }
+        Self { media: true, timer: true, stash: true, todo: true, notifications: true, calendar: true, notes: true, calculator: true, lyrics: false, focus_minutes: 25 }
     }
 }
 impl Default for WeatherCfg {

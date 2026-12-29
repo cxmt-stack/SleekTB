@@ -33,4 +33,13 @@ pub mod usage;
 pub use smooth_shapes::{color, geom, rect, Rect};
 
 /// The one place the product name lives.
+/// What Windows knows it by: the data folder, the vault, the registry, the sign-in task. It must stay, or
+/// everything kept so far would be lost.
 pub const APP: &str = "Smooth";
+/// The name people see.
+pub const NAME: &str = "Sleek";
+/// Who made this edition.
+pub const AUTHOR: &str = "Comet";
+pub const HANDLE: &str = "@cxmt";
+/// Where it is published.
+pub const HOME_PAGE: &str = "https://github.com/cxmt-stack/smooth-plus";

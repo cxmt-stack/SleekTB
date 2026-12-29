@@ -54,7 +54,7 @@ pub fn watch(pid: u32) {
     // A crash below Rust leaves no panic message, so at least its code is written down.
     if code >= 0xC000_0000 {
         let file = util::data_dir().join("crash.txt");
-        let text = format!("{} {} ended with code {code:#010X} after {lived} s\n", smooth_core::APP, env!("CARGO_PKG_VERSION"));
+        let text = format!("{} {} ended with code {code:#010X} after {lived} s\n", smooth_core::NAME, env!("CARGO_PKG_VERSION"));
         let _ = std::fs::write(file, text);
     }
     if (code == PANIC || code >= 0xC000_0000) && lived > 60 {

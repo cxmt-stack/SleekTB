@@ -41,7 +41,8 @@ pub fn draw(ui: &mut Ui, p: Page) {
     top.cut_left(8.0);
     mark(ui, top.cut_left(22.0).center(20.0, 20.0));
     top.cut_left(10.0);
-    ui.text(smooth_core::APP, top, 15.0, 600, c.text);
+    ui.text(smooth_core::NAME, rect(top.x, top.y + 4.0, top.w, 21.0), 15.0, 600, c.text);
+    ui.text(&tr("by {}").replace("{}", smooth_core::AUTHOR), rect(top.x, top.y + 24.0, top.w, 16.0), 11.5, 400, c.dim);
     nav.cut_top(6.0);
     for x in Page::ALL {
         let r = nav.cut_top(40.0).inset(0.0, 1.5);
@@ -238,8 +239,8 @@ fn rows(l: &mut List, p: Page) {
                 picks!(cfg.look.switcher, look.switcher; tr("Grid") => SwitcherStyle::Grid, tr("Ribbon") => SwitcherStyle::Ribbon, tr("Carousel") => SwitcherStyle::Carousel, tr("List") => SwitcherStyle::List, tr("Map") => SwitcherStyle::Map, tr("Icons") => SwitcherStyle::Icons),
             );
             l.pick(tr("Volume and brightness"), tr("Glow: dials you read at a glance"), picks!(cfg.look.dials, look.dials; tr("Sliders") => false, tr("Glow") => true));
-            l.toggle(tr("Desktop menu"), tr("Right-click on the desktop opens the entries of Windows in Smooth's glass"), cfg.look.desktop_menu, |c| c.look.desktop_menu ^= true);
-            l.toggle(tr("White pointers"), tr("A set drawn to go with the bar; yours come back when Smooth closes"), cfg.look.pointers, |c| c.look.pointers ^= true);
+            l.toggle(tr("Desktop menu"), tr("Right-click on the desktop opens the entries of Windows in Sleek's glass"), cfg.look.desktop_menu, |c| c.look.desktop_menu ^= true);
+            l.toggle(tr("White pointers"), tr("A set drawn to go with the bar; yours come back when Sleek closes"), cfg.look.pointers, |c| c.look.pointers ^= true);
             l.field(tr("Typeface"), tr("Name of an installed font; empty for the system one"), Field::Font, "Segoe UI");
             l.section(tr("Motion"));
             l.pick(tr("Character"), "", picks!(cfg.look.style, look.style; tr("Springy") => MotionStyle::Springy, tr("Calm") => MotionStyle::Calm));
@@ -514,7 +515,7 @@ fn rows(l: &mut List, p: Page) {
             l.section("Discord");
             let dc = &st.discord;
             if !dc.connected && !dc.signed_in {
-                let _ = l.row(tr("Discord is not running"), tr("Open Discord on this PC first; Smooth talks to it there, not over the internet"), 0.0);
+                let _ = l.row(tr("Discord is not running"), tr("Open Discord on this PC first; Sleek talks to it there, not over the internet"), 0.0);
             }
             if cfg.feeds.discord.is_empty() {
                 l.note(tr("Mute, deafen and hang up in Discord itself, from the pill. Discord allows that only for an app you make yourself. It is free and takes about two minutes:"));
@@ -550,16 +551,18 @@ fn rows(l: &mut List, p: Page) {
         Page::Privacy => {
             l.section(tr("What stays here"));
             l.note(tr("There is no account and no tracking. Notes, clipboard and screen time live in one folder on this PC and are never sent anywhere."));
-            l.note(tr("Login codes are forgotten when Smooth closes, unless you pin one. Notifications are only read while the home panel, the pill or login codes need them."));
+            l.note(tr("Login codes are forgotten when Sleek closes, unless you pin one. Notifications are only read while the home panel, the pill or login codes need them."));
             l.toggle(tr("Remember what I copy"), tr("Passwords from password managers are always skipped"), cfg.feeds.clipboard, |c| c.feeds.clipboard ^= true);
             l.section(tr("What goes online"));
             l.note(tr("Nothing looks for new versions. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser."));
             l.button(tr("Your data"), "", tr("Open folder"), Act::Url(smooth_platform::util::data_dir().to_string_lossy().into_owned()));
         }
         Page::About => {
-            l.section(smooth_core::APP);
+            l.section(smooth_core::NAME);
             let title = format!("{} {}", tr("Version"), Version::own());
-            l.button(&title, tr("Updates are off: nothing can replace this version by itself"), tr("Open"), Act::Url("https://github.com/cxmt-stack/smooth-plus/releases".into()));
+            l.button(&title, tr("Updates are off: nothing can replace this version by itself"), tr("Open"), Act::Url(format!("{}/releases", smooth_core::HOME_PAGE)));
+            l.button(&tr("Made by {}").replace("{}", &format!("{} ({})", smooth_core::AUTHOR, smooth_core::HANDLE)), "github.com/cxmt-stack", "GitHub", Act::Url(smooth_core::HOME_PAGE.into()));
+            l.button(tr("Based on Smooth by fursonek"), tr("The original, which this edition builds on"), tr("Open"), Act::Url("https://github.com/fursonek/smooth".into()));
             l.note(tr("Free software under the GPL 3.0 licence. An independent project, not connected with Microsoft."));
             l.button(tr("Quit"), tr("The Windows taskbar comes back at once"), tr("Quit"), Act::Quit);
         }

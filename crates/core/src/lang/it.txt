@@ -703,3 +703,6 @@ Updates are off: nothing can replace this version by itself = Aggiornamenti disa
 Nothing looks for new versions. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Niente cerca nuove versioni. Il resto solo se lo attivi: meteo (Open-Meteo), testi (lrclib.net), email, Discord, calendari agli indirizzi che aggiungi, contributi pubblici da GitHub. Le ricerche web si aprono nel browser.
 Roundness = Arrotondamento
 From a box with soft corners to a pill = Da una scatola con angoli morbidi a una pillola
+Remove from Recent = Rimuovi dai recenti
+Clear the recent files = Cancella i file recenti
+Only from this list: the files stay = Solo da questo elenco: i file restano

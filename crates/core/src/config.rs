@@ -314,6 +314,14 @@ pub struct SearchCfg {
     pub recent: bool,
     /// Every app below the pins in Start; without it the search still finds them.
     pub all_apps: bool,
+    /// Files opened before this time, in seconds since 1970, are no longer listed as recent.
+    pub recent_cleared: u64,
+    /// Files taken off the recent list one by one.
+    pub recent_hidden: Vec<String>,
+}
+impl SearchCfg {
+    /// No more files are kept off the list one by one than this.
+    pub const HIDDEN_MAX: usize = 200;
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -442,7 +450,7 @@ impl Default for WeatherCfg {
 }
 impl Default for SearchCfg {
     fn default() -> Self {
-        Self { engine: Engine::Google, files: true, recent: true, all_apps: true }
+        Self { engine: Engine::Google, files: true, recent: true, all_apps: true, recent_cleared: 0, recent_hidden: vec![] }
     }
 }
 impl Default for Alerts {

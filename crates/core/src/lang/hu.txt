@@ -704,3 +704,6 @@ Updates are off: nothing can replace this version by itself = A frissítések ki
 Nothing looks for new versions. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Semmi sem keres új verziókat. A többi csak ha bekapcsolod: időjárás (Open-Meteo), dalszövegek (lrclib.net), e-mail, Discord, naptárak a megadott címeken, nyilvános GitHub-hozzájárulások. A webes keresések a böngészőben nyílnak meg.
 Roundness = Kerekítés
 From a box with soft corners to a pill = Lágy sarkú doboztól a kapszuláig
+Remove from Recent = Eltávolítás a legutóbbiak közül
+Clear the recent files = Legutóbbi fájlok törlése a listáról
+Only from this list: the files stay = Csak erről a listáról: a fájlok megmaradnak

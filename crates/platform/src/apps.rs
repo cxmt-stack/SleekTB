@@ -414,7 +414,9 @@ fn pin(list: &[u8]) -> Option<Shortcut> {
 }
 
 /// Recently used documents, newest first: name and full path.
-pub fn recent(max: usize) -> Vec<(String, String)> {
+/// The files opened last, newest first: those opened after `since` (seconds since 1970) and not in `hidden`.
+/// Nothing is taken from the list of Windows itself.
+pub fn recent(max: usize, since: u64, hidden: &[String]) -> Vec<(String, String)> {
     let Some(dir) = std::env::var_os("APPDATA") else { return vec![] };
     let dir = PathBuf::from(dir).join(r"Microsoft\Windows\Recent");
     let mut v: Vec<_> = std::fs::read_dir(dir)
@@ -423,6 +425,7 @@ pub fn recent(max: usize) -> Vec<(String, String)> {
         .flatten()
         .filter(|f| f.path().extension().is_some_and(|e| e == "lnk"))
         .filter_map(|f| Some((f.metadata().ok()?.modified().ok()?, f.path())))
+        .filter(|(t, _)| t.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()) > since)
         .collect();
     v.sort_by_key(|x| std::cmp::Reverse(x.0));
     let mut out: Vec<(String, String)> = vec![];
@@ -430,7 +433,7 @@ pub fn recent(max: usize) -> Vec<(String, String)> {
         if let Some(t) = link_target(&p.to_string_lossy()) {
             let path = Path::new(&t);
             // Do not wake a sleeping network share just to list it.
-            if !t.starts_with("\\\\") && path.is_file() && !out.iter().any(|o| o.1 == t) {
+            if !t.starts_with("\\\\") && path.is_file() && !out.iter().any(|o| o.1 == t) && !hidden.iter().any(|h| h.eq_ignore_ascii_case(&t)) {
                 out.push((path.file_name().unwrap_or_default().to_string_lossy().into_owned(), t));
             }
         }
@@ -557,6 +560,16 @@ pub fn watch(post: Post<()>) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn recent_files_can_be_cleared_and_hidden() {
+        // Files opened on this PC, whatever they are; an empty list passes too.
+        let all = recent(6, 0, &[]);
+        assert!(recent(6, u64::MAX, &[]).is_empty(), "cleared now: nothing older is listed");
+        if let Some(first) = all.first() {
+            let rest = recent(6, 0, &[first.1.to_uppercase()]);
+            assert!(!rest.iter().any(|r| r.1 == first.1), "a hidden file is left out");
+        }
+    }
     use super::*;
     #[test]
     fn a_shortcut_with_arguments_does_not_own_the_program() {

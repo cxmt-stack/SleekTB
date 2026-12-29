@@ -133,7 +133,8 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
             Pill::Voice => (tr("Call in Discord").into(), Act::Toggle(What::Voice)),
             Pill::Call => (tr("{} is calling").replace("{}", &st.call.as_ref()?.who), Act::Answer(true)),
             Pill::Media => (st.track.as_ref().map(|t| format!("{} – {}", t.title, t.artist))?, Act::Toggle(What::Home)),
-            _ => (tr("Home").to_string(), Act::Toggle(What::Home)),
+            // Home is one click away on the clock; the pill is for finding things.
+            _ => (tr("Start and search").to_string(), Act::Toggle(What::Start)),
         }),
         Island::Memory => w("Memory"),
         Island::Cpu => w("Processor"),

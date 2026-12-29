@@ -707,3 +707,6 @@ Updates are off: nothing can replace this version by itself = Đã tắt cập n
 Nothing looks for new versions. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Không gì tìm phiên bản mới. Phần còn lại chỉ khi bạn bật: thời tiết (Open-Meteo), lời bài hát (lrclib.net), email, Discord, lịch ở các địa chỉ bạn thêm, đóng góp công khai trên GitHub. Tìm kiếm web mở trong trình duyệt.
 Roundness = Độ bo tròn
 From a box with soft corners to a pill = Từ hộp có góc mềm đến viên thuốc
+Remove from Recent = Xóa khỏi Gần đây
+Clear the recent files = Xóa danh sách tệp gần đây
+Only from this list: the files stay = Chỉ khỏi danh sách này: tệp vẫn còn

@@ -291,6 +291,10 @@ pub enum Act {
     ReadText(String),
     /// Copy the text in a part of the screen that is chosen next.
     ReadScreen,
+    /// Take every file listed as recent off the list; the files stay where they are.
+    RecentClear,
+    /// Take one file off the recent list.
+    RecentHide(String),
     Town(Town),
     Set(Change),
     Autostart(bool),

@@ -1578,6 +1578,10 @@ impl App {
     }
 
     /// Asks for the lyrics of what is playing, once per song, if they are wanted.
+    pub fn ask_recent(&self) {
+        let s = &self.st.cfg.search;
+        jobs::recent(&self.link, s.recent_cleared, s.recent_hidden.clone());
+    }
     pub fn want_lyrics(&mut self) {
         let Some(t) = &self.st.track else { return };
         if !self.st.cfg.home.lyrics || t.title.is_empty() {
@@ -1992,7 +1996,7 @@ impl App {
                 self.set_field(Some(Field::Search));
                 self.refresh_apps();
                 if self.st.cfg.search.recent {
-                    jobs::recent(&self.link);
+                    self.ask_recent();
                 }
             }
             What::Clips => self.open_clips(),

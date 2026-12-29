@@ -706,3 +706,6 @@ Updates are off: nothing can replace this version by itself = Güncellemeler kap
 Nothing looks for new versions. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Hiçbir şey yeni sürüm aramaz. Gerisi yalnızca açarsanız: hava durumu (Open-Meteo), şarkı sözleri (lrclib.net), e-posta, Discord, eklediğiniz adreslerdeki takvimler, GitHub'daki herkese açık katkılar. Web aramaları tarayıcınızda açılır.
 Roundness = Yuvarlaklık
 From a box with soft corners to a pill = Yumuşak köşeli kutudan hapa
+Remove from Recent = Son kullanılanlardan kaldır
+Clear the recent files = Son dosyaları temizle
+Only from this list: the files stay = Yalnızca bu listeden: dosyalar kalır

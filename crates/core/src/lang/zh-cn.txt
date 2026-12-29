@@ -706,3 +706,6 @@ Updates are off: nothing can replace this version by itself = 更新已关闭：
 Nothing looks for new versions. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = 不会检查新版本。其余内容仅在你开启时联网：天气 (Open-Meteo)、歌词 (lrclib.net)、邮件、Discord、你添加的日历地址、GitHub 公开贡献。网页搜索在浏览器中打开。
 Roundness = 圆角
 From a box with soft corners to a pill = 从柔和圆角的方框到胶囊形
+Remove from Recent = 从最近中移除
+Clear the recent files = 清除最近文件
+Only from this list: the files stay = 只从此列表中移除：文件仍保留

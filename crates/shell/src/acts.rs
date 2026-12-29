@@ -536,6 +536,29 @@ impl App {
                 self.close(false);
                 jobs::read_text(&self.link, p);
             }
+            Act::RecentClear => {
+                let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+                self.st.recent.clear();
+                self.set(move |c| {
+                    c.search.recent_cleared = now;
+                    c.search.recent_hidden.clear();
+                });
+                self.dirty |= topic::SEARCH;
+            }
+            Act::RecentHide(p) => {
+                self.st.recent.retain(|r| r.1 != p);
+                self.set(move |c| {
+                    let h = &mut c.search.recent_hidden;
+                    if !h.contains(&p) {
+                        h.push(p.clone());
+                    }
+                    let extra = h.len().saturating_sub(smooth_core::config::SearchCfg::HIDDEN_MAX);
+                    h.drain(..extra);
+                });
+                self.dirty |= topic::SEARCH;
+                // Another one comes up in its place.
+                self.ask_recent();
+            }
             Act::ReadScreen => {
                 smooth_platform::ocr::want();
                 self.act(Act::Url("ms-screenclip:".into()), at);

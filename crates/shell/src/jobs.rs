@@ -307,9 +307,9 @@ pub fn describe(link: &Link, exe: String) {
         link.send(Msg::Name(exe, name));
     });
 }
-pub fn recent(link: &Link) {
+pub fn recent(link: &Link, since: u64, hidden: Vec<String>) {
     let link = link.clone();
-    thread("recent", move || link.send(Msg::Recent(os::apps::recent(6))));
+    thread("recent", move || link.send(Msg::Recent(os::apps::recent(6, since, &hidden))));
 }
 pub fn wallpapers(link: &Link) {
     let link = link.clone();

@@ -703,3 +703,6 @@ Updates are off: nothing can replace this version by itself = Обновлени
 Nothing looks for new versions. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Ничто не ищет новые версии. Остальное — только если вы включите: погода (Open-Meteo), тексты песен (lrclib.net), почта, Discord, календари по добавленным адресам, публичный вклад на GitHub. Поиск в интернете открывается в браузере.
 Roundness = Скругление
 From a box with soft corners to a pill = От прямоугольника с мягкими углами до пилюли
+Remove from Recent = Убрать из недавних
+Clear the recent files = Очистить недавние файлы
+Only from this list: the files stay = Только из этого списка: файлы остаются

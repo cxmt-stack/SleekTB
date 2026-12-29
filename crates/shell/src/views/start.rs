@@ -113,7 +113,12 @@ pub fn body(ui: &mut Ui) {
         }
     }
     if recent(st) > 0 {
-        ui.text(tr("Recent"), a.cut_top(34.0).inset(6.0, 0.0), 13.0, 600, c.dim);
+        let mut head = a.cut_top(34.0).inset(6.0, 0.0);
+        let clear = head.cut_right(70.0);
+        ui.text(tr("Recent"), head, 13.0, 600, c.dim);
+        let q = rect(clear.right() - 64.0, clear.cy() - 13.0, 64.0, 26.0);
+        ui.right(tr("Clear"), rect(q.x, q.y, q.w - 8.0, q.h), 12.5, 600, c.dim);
+        ui.spot(q, tr("Clear the recent files"), 13.0, Act::RecentClear).tip = Some(tr("Only from this list: the files stay").into());
         for row in st.recent[..recent(st)].chunks(2) {
             for ((name, path), mut r) in row.iter().zip(a.cut_top(48.0).columns(2, 6.0)) {
                 r = r.inset(2.0, 2.0);

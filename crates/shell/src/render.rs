@@ -88,6 +88,13 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
     let island = |s: &str| Island::ALL.iter().copied().find(|i| format!("{i:?}").to_lowercase() == s);
     Some(vec![match name {
         "bar" => return Some(vec![]),
+        "bar-moved" => {
+            // The pill dragged to the right of the apps.
+            let o = &mut st.cfg.bar.order;
+            let (p, a) = (o.iter().position(|i| *i == Island::Pill)?, o.iter().position(|i| *i == Island::Apps)?);
+            o.swap(p, a);
+            return Some(vec![]);
+        }
         "bar-box" | "bar-soft" => {
             st.cfg.look.roundness = if name == "bar-box" { 0.0 } else { 0.5 };
             return Some(vec![]);

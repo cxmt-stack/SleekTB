@@ -288,7 +288,14 @@ impl App {
         st.screen = store::load(&file("screen.json"));
         st.battery = power::battery();
         st.claude_ready = crate::install::claude_ready();
-        st.autostart = crate::install::autostart();
+        // Asking Task Scheduler takes a moment, which the start of the bar should not wait for.
+        {
+            let link = link.clone();
+            util::thread("autostart", move || {
+                crate::install::upgrade_autostart();
+                link.send(Msg::Autostart(crate::install::autostart()));
+            });
+        }
         let to = Services {
             audio: audio::start(link.post(Msg::Sound)),
             media: media::start(link.post(Msg::Track), link.post(Msg::Players)),
@@ -1230,6 +1237,10 @@ impl App {
             Msg::Discord(v) => {
                 st.discord = v;
                 self.dirty |= topic::PILL | topic::SOUND | topic::VIEW;
+            }
+            Msg::Autostart(on) => {
+                self.st.autostart = on;
+                self.dirty |= topic::VIEW;
             }
             Msg::TextRead(r) => match r {
                 Ok(t) if !t.trim().is_empty() => {

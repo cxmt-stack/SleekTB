@@ -60,6 +60,8 @@ pub enum Msg {
     Lyrics(String, Option<smooth_core::lyrics::Lyrics>),
     /// The text read from a picture, or why there is none.
     TextRead(Result<String, &'static str>),
+    /// Whether Smooth starts with Windows.
+    Autostart(bool),
     DesktopMenu(Option<os::shellmenu::Shown>),
     Discord(os::discord::Voice),
     /// The unread mail of an account, or why it could not be read.

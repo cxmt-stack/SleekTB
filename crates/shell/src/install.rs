@@ -31,12 +31,76 @@ fn wrong(m: impl std::fmt::Display) -> Error {
     Error::new(E_FAIL, m.to_string())
 }
 
+/// The task that starts Smooth the moment the user signs in, in Task Scheduler.
+const TASK: &str = "Smooth";
+
+fn schtasks(args: &[&str]) -> bool {
+    Command::new("schtasks.exe").args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW.0).status().is_ok_and(|s| s.success())
+}
+fn task_there() -> bool {
+    schtasks(&["/Query", "/TN", TASK])
+}
+fn escape(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+}
+/// A task that runs at sign-in, at once and with the priority of something the user started. The Run key is
+/// only read once the desktop is there, and its programs start one after the other, so the taskbar of Windows
+/// would be seen for seconds.
+fn task_xml(user: &str, exe: &Path) -> String {
+    let (user, exe) = (escape(user), escape(&exe.display().to_string()));
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo><Description>Starts Smooth when you sign in. Turn it off in Smooth: Settings, General, Start with Windows.</Description></RegistrationInfo>
+  <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>{user}</UserId></LogonTrigger></Triggers>
+  <Principals><Principal id="Author"><UserId>{user}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <Priority>4</Priority>
+  </Settings>
+  <Actions Context="Author"><Exec><Command>{exe}</Command></Exec></Actions>
+</Task>
+"#
+    )
+}
+fn make_task(exe: &Path) -> bool {
+    let user = match (std::env::var("USERDOMAIN"), std::env::var("USERNAME")) {
+        (Ok(d), Ok(u)) => format!("{d}\\{u}"),
+        _ => return false,
+    };
+    let file = std::env::temp_dir().join("smooth-task.xml");
+    // Task Scheduler wants UTF-16 with its mark.
+    let text: Vec<u8> = [0xFEFFu16].into_iter().chain(task_xml(&user, exe).encode_utf16()).flat_map(u16::to_le_bytes).collect();
+    let ok = std::fs::write(&file, text).is_ok() && schtasks(&["/Create", "/TN", TASK, "/XML", &file.to_string_lossy(), "/F"]);
+    let _ = std::fs::remove_file(&file);
+    ok
+}
+
+/// Who started with Windows the old way now starts as early as the task allows; it points at this copy.
+pub fn upgrade_autostart() {
+    let approved = !util::reg_bytes(HKEY_CURRENT_USER, APPROVED, APP).is_some_and(|b| b.first().is_some_and(|b| b & 1 != 0));
+    if approved && util::reg_text(HKEY_CURRENT_USER, RUN, APP).is_some() && !task_there() {
+        let _ = set_autostart(true);
+    }
+}
+
 pub fn autostart() -> bool {
     let off = util::reg_bytes(HKEY_CURRENT_USER, APPROVED, APP).is_some_and(|b| b.first().is_some_and(|b| b & 1 != 0));
-    !off && util::reg_text(HKEY_CURRENT_USER, RUN, APP).is_some()
+    task_there() || !off && util::reg_text(HKEY_CURRENT_USER, RUN, APP).is_some()
 }
 pub fn set_autostart(on: bool) -> Done {
     util::reg_delete(HKEY_CURRENT_USER, APPROVED, APP);
+    // Never both: a second copy at sign-in would only open Settings.
+    if on && make_task(&exe()) {
+        util::reg_delete(HKEY_CURRENT_USER, RUN, APP);
+        return Ok(());
+    }
+    if task_there() {
+        schtasks(&["/Delete", "/TN", TASK, "/F"]);
+    }
     if on {
         util::reg_set_text(HKEY_CURRENT_USER, RUN, APP, &format!("\"{}\"", exe().display()))
     } else {
@@ -97,6 +161,9 @@ pub fn install() -> Done {
         // From now on Windows starts the installed copy, not the downloaded one.
         if util::reg_text(HKEY_CURRENT_USER, RUN, APP).is_some() {
             util::reg_set_text(HKEY_CURRENT_USER, RUN, APP, &format!("\"{path}\""))?;
+        }
+        if task_there() {
+            make_task(&to);
         }
         Command::new(&to).spawn().map_err(wrong)?;
     }
@@ -313,5 +380,17 @@ mod tests {
         ] {
             assert_eq!(copy(own), None, "{own}");
         }
+    }
+}
+
+#[cfg(test)]
+mod task_tests {
+    use super::*;
+    #[test]
+    fn the_task_says_who_and_what() {
+        let x = task_xml(r"PC\ada & co", Path::new(r"C:\Users\ada\Smooth <1>\smooth.exe"));
+        assert!(x.contains(r"<UserId>PC\ada &amp; co</UserId>"));
+        assert!(x.contains(r"<Command>C:\Users\ada\Smooth &lt;1&gt;\smooth.exe</Command>"));
+        assert!(x.contains("<LogonTrigger>") && !x.contains("<Delay>"));
     }
 }

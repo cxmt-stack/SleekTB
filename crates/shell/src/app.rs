@@ -1231,6 +1231,16 @@ impl App {
                 st.discord = v;
                 self.dirty |= topic::PILL | topic::SOUND | topic::VIEW;
             }
+            Msg::TextRead(r) => match r {
+                Ok(t) if !t.trim().is_empty() => {
+                    if self.copy(&t) {
+                        let first: String = t.lines().next().unwrap_or("").chars().take(80).collect();
+                        self.say(tr("Text copied"), &first);
+                    }
+                }
+                Ok(_) => self.say(tr("Copy text"), tr("No text found in it")),
+                Err(e) => self.say(tr("Copy text"), tr(e)),
+            },
             Msg::Lyrics(key, l) => {
                 st.lyrics = Some((key, l));
                 self.dirty |= topic::MEDIA;

@@ -1121,6 +1121,7 @@ impl App {
             Key::Native(k, shift) => self.native(VIRTUAL_KEY(k), shift),
             Key::Space(n) => self.act(Act::Space(n), self.keyboard()),
             Key::Tile => self.tile_now(),
+            Key::Text => self.act(Act::ReadScreen, self.keyboard()),
             Key::SwitchKey(k) => self.switch_key(VIRTUAL_KEY(k)),
             Key::SwitchDone => {
                 let to = self.st.switch.get(self.st.selected).copied();

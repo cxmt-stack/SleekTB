@@ -523,6 +523,14 @@ impl App {
                     util::open(&u);
                 });
             }
+            Act::ReadText(p) => {
+                self.close(false);
+                jobs::read_text(&self.link, p);
+            }
+            Act::ReadScreen => {
+                smooth_platform::ocr::want();
+                self.act(Act::Url("ms-screenclip:".into()), at);
+            }
             Act::Reveal(p) => {
                 self.expect();
                 self.close(false);

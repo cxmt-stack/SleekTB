@@ -286,6 +286,10 @@ pub enum Act {
     Url(String),
     Reveal(String),
     Copy(String),
+    /// Copy the text in the picture at this path.
+    ReadText(String),
+    /// Copy the text in a part of the screen that is chosen next.
+    ReadScreen,
     Town(Town),
     Set(Change),
     Autostart(bool),

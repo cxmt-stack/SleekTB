@@ -39,6 +39,8 @@ pub enum Key {
     Space(usize),
     /// Ctrl+Alt+G: windows share the screen now.
     Tile,
+    /// Win+Shift+T: copy the text in a part of the screen.
+    Text,
 }
 
 /// Handle standalone Win while leaving Win combinations to Windows.
@@ -291,6 +293,7 @@ impl Machine {
                     _ if !on.win => None,
                     0x31..=0x39 => Some(Key::App(vk as usize - 0x31, self.shift)),
                     0x41 if !self.shift => Some(Key::Quick),
+                    0x54 if self.shift => Some(Key::Text),
                     0x42 if !self.shift => Some(Key::Tray),
                     0x4E if on.notes && !self.shift => Some(Key::Notifications),
                     // Win+Shift+S is a screenshot and stays with Windows.
@@ -607,6 +610,11 @@ mod tests {
         assert_eq!(v[2].key, None);
         let off = On { win: false, ..ALL };
         assert_eq!(run(&mut Machine::default(), &off, &[(CTRL, true), (ALT, true), (0x47, true)])[2].key, None);
+        // Win+Shift+T copies text; Win+T stays with Windows.
+        let v = run(&mut Machine::default(), &ALL, &[(LWIN, true), (VK_LSHIFT.0, true), (0x54, true), (0x54, false)]);
+        assert_eq!(v[2].key, Some(Key::Text));
+        assert!(v[2].swallow);
+        assert_eq!(run(&mut Machine::default(), &ALL, &[(LWIN, true), (0x54, true)])[1].key, None);
     }
     #[test]
     fn alt_tab() {

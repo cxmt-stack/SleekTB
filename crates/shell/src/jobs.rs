@@ -58,6 +58,8 @@ pub enum Msg {
     Downloads(Vec<smooth_core::downloads::Download>),
     /// The lyrics of a song, by what it is known by.
     Lyrics(String, Option<smooth_core::lyrics::Lyrics>),
+    /// The text read from a picture, or why there is none.
+    TextRead(Result<String, &'static str>),
     DesktopMenu(Option<os::shellmenu::Shown>),
     Discord(os::discord::Voice),
     /// The unread mail of an account, or why it could not be read.
@@ -154,7 +156,18 @@ pub fn clips(link: &Link) -> Sender<()> {
             // Asked first: the program may be gone once its picture has been read.
             let from = os::clipboard::owner_program().unwrap_or_default();
             let plain = |kind| Some(Copied { kind, picture: None, small: None });
-            let c = os::clipboard::read_changed(0, &mut sequence).and_then(|c| match c {
+            let clip = os::clipboard::read_changed(0, &mut sequence);
+            // A snip taken for its text: the text is what gets copied, the picture is not kept.
+            let picture = match &clip {
+                Some(os::clipboard::Clip::Image(p)) => Some(p.clone()),
+                Some(os::clipboard::Clip::Png(b)) => os::image::decode(b, 0).ok(),
+                _ => None,
+            };
+            if let Some(p) = picture.filter(|_| os::ocr::take_wanted()) {
+                link.send(Msg::TextRead(os::ocr::read(&p)));
+                continue;
+            }
+            let c = clip.and_then(|c| match c {
                 os::clipboard::Clip::Text(t) => plain(StashKind::Text(t)),
                 os::clipboard::Clip::Files(f) => plain(StashKind::Files(f)),
                 os::clipboard::Clip::Image(p) => keep_picture(&p, None, &from),
@@ -365,6 +378,15 @@ fn hash(s: &str) -> u64 {
     s.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3))
 }
 /// The lyrics of one song: from the copy kept on disk, or else asked of lrclib.net once and kept.
+/// Read the text in a saved picture.
+pub fn read_text(link: &Link, path: String) {
+    let link = link.clone();
+    thread("text", move || {
+        let r = os::image::load(&path, 0).map_err(|_| "The picture could not be opened").and_then(|p| os::ocr::read(&p));
+        link.send(Msg::TextRead(r));
+    });
+}
+
 pub fn lyrics(link: &Link, key: String, title: String, artist: String, seconds: f64) {
     use smooth_core::lyrics as l;
     let link = link.clone();

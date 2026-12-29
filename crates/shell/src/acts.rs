@@ -33,6 +33,12 @@ impl App {
             self.say(tr("Show desktop"), tr("That did not work"));
         }
     }
+    /// Settings closed on purpose lose their icon among the apps.
+    pub fn forget_settings(&mut self) {
+        if matches!(self.panel(), Some(What::Settings(_))) {
+            self.st.kept_settings = None;
+        }
+    }
     pub fn act(&mut self, a: Act, at: At) {
         // A menu is gone once something was chosen from it.
         if at.slot == Slot::Menu {
@@ -69,7 +75,10 @@ impl App {
                     self.open(w, Some(at.monitor), from)
                 }
             }
-            Act::Close => self.close(true),
+            Act::Close => {
+                self.forget_settings();
+                self.close(true)
+            }
 
             Act::App(id) => self.app(&id, at.monitor),
             Act::Windows(id) => self.open(What::Windows(id), Some(at.monitor), Some(at.from)),

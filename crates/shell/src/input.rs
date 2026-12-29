@@ -841,7 +841,10 @@ impl App {
                         self.forget_password();
                         self.dirty |= topic::VIEW;
                     }
-                    _ => self.close(true),
+                    _ => {
+                        self.forget_settings();
+                        self.close(true)
+                    }
                 }
                 return;
             }

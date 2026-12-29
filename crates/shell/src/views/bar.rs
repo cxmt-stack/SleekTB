@@ -497,7 +497,9 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
         s.pic = Some(START.into());
     });
     let tasks = st.tasks_on(ctx.monitor);
-    let n = tasks.len().min(ctx.apps);
+    // Settings in use take a place of their own at the end, so leave one for them.
+    let settings = st.kept_settings;
+    let n = tasks.len().min(ctx.apps.saturating_sub(usize::from(settings.is_some())));
     for t in &tasks[..n] {
         f.add(SLOT, |ui, r| {
             let name = st.app_name(&t.id);
@@ -533,6 +535,16 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
                 };
                 ui.out.sprites.push(Sprite { key: format!("dot:{}", t.id), r: rect(r.cx() - w / 2.0, r.bottom() - 6.0, w, 3.4), draw: Drawn::Dot(col), magnify: false });
             }
+        });
+    }
+    if let Some(page) = settings {
+        f.add(SLOT, |ui, r| {
+            let s = ui.spot(r.center(38.0, 34.0), tr("Settings"), 11.0, Act::Toggle(What::Settings(page)));
+            s.tip = Some(tr("Settings").into());
+            let icon = rect(r.cx() - icon / 2.0, r.cy() - icon / 2.0 - 1.0, icon, icon);
+            ui.out.sprites.push(Sprite { key: "smooth:settings".into(), r: icon, draw: Drawn::Glyph(g::SETTINGS), magnify: true });
+            let (w, col) = if st.settings_shown { (16.0, c.accent) } else { (4.0, c.faint) };
+            ui.out.sprites.push(Sprite { key: "dot:smooth:settings".into(), r: rect(r.cx() - w / 2.0, r.bottom() - 6.0, w, 3.4), draw: Drawn::Dot(col), magnify: false });
         });
     }
     if n < tasks.len() {

@@ -88,6 +88,10 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
     let island = |s: &str| Island::ALL.iter().copied().find(|i| format!("{i:?}").to_lowercase() == s);
     Some(vec![match name {
         "bar" => return Some(vec![]),
+        "bar-settings" => {
+            st.kept_settings = Some(Page::Feeds);
+            return Some(vec![]);
+        }
         "bar-downloads" | "widget-downloads" => {
             use smooth_core::downloads::Download;
             st.downloads = vec![

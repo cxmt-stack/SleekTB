@@ -1889,6 +1889,10 @@ impl App {
         if what != What::Home {
             self.st.home_island = Island::Pill;
         }
+        self.st.settings_shown = matches!(what, What::Settings(_));
+        if let What::Settings(p) = what {
+            self.st.kept_settings = Some(p);
+        }
         if what == What::Player {
             self.after(Tick::Lyrics, 1);
             self.want_lyrics();
@@ -2028,6 +2032,7 @@ impl App {
         self.shown.tip = None;
         let Some(p) = self.shown.panel.take() else { return };
         self.st.home_island = Island::Pill;
+        self.st.settings_shown = false;
         if p.what == What::Switcher {
             self.clear_switch();
         }

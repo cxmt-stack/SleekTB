@@ -483,6 +483,10 @@ pub struct State {
 
     /// The island Home grows out of: the clock when it was clicked there, else the pill.
     pub home_island: smooth_core::config::Island,
+    /// Settings that are in use: they keep an icon among the apps until they are closed with ✕ or Esc.
+    pub kept_settings: Option<Page>,
+    /// Settings are open right now.
+    pub settings_shown: bool,
     pub weather: Option<Weather>,
     pub towns: Vec<Town>,
     pub events: Vec<Event>,
@@ -597,6 +601,8 @@ impl State {
             volume_until: None,
             tray: vec![],
             home_island: smooth_core::config::Island::Pill,
+            kept_settings: None,
+            settings_shown: false,
             weather: None,
             towns: vec![],
             events: vec![],

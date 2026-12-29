@@ -215,6 +215,18 @@ pub struct Look {
     pub pointers: bool,
     /// The right-click menu of the desktop in Smooth's glass.
     pub desktop_menu: bool,
+    /// How round the bar and its panels are: 0 a box with soft corners, 1 the pill.
+    pub roundness: f32,
+}
+impl Look {
+    /// The corners of a box at the least.
+    pub const SOFTEST: f32 = 6.0;
+    /// A corner radius of `full` at this roundness.
+    pub fn corner(&self, full: f32) -> f32 {
+        let k = if self.roundness.is_finite() { self.roundness.clamp(0.0, 1.0) } else { 1.0 };
+        let least = Self::SOFTEST.min(full);
+        least + (full - least) * k
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -388,6 +400,7 @@ impl Default for Look {
             switcher: SwitcherStyle::Grid,
             pointers: false,
             desktop_menu: false,
+            roundness: 1.0,
         }
     }
 }
@@ -637,5 +650,25 @@ mod tests {
         let c = Config::parse("[look]\ntint = 9.0\naccent = \"red\"\n[alerts]\nseconds = 0\n");
         assert_eq!((c.look.tint, c.look.accent.as_str(), c.alerts.seconds), (0.95, "", 2));
         assert_eq!(Config::parse("[look]\naccent = \"windows\"\n").look.accent, "windows");
+    }
+}
+
+#[cfg(test)]
+mod roundness_tests {
+    use super::*;
+    #[test]
+    fn from_a_box_to_a_pill() {
+        let mut l = Look::default();
+        assert_eq!(l.corner(20.0), 20.0);
+        l.roundness = 0.0;
+        assert_eq!(l.corner(20.0), Look::SOFTEST);
+        l.roundness = 0.5;
+        assert_eq!(l.corner(20.0), 13.0);
+        // Never rounder than it was, nor broken by a bad file.
+        assert_eq!(l.corner(4.0), 4.0);
+        l.roundness = f32::NAN;
+        assert_eq!(l.corner(20.0), 20.0);
+        l.roundness = 7.0;
+        assert_eq!(l.corner(20.0), 20.0);
     }
 }

@@ -701,3 +701,5 @@ The text could not be read = Не удалось распознать текст
 The picture could not be opened = Не удалось открыть изображение
 Updates are off: nothing can replace this version by itself = Обновления выключены: ничто не заменит эту версию само
 Nothing looks for new versions. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Ничто не ищет новые версии. Остальное — только если вы включите: погода (Open-Meteo), тексты песен (lrclib.net), почта, Discord, календари по добавленным адресам, публичный вклад на GitHub. Поиск в интернете открывается в браузере.
+Roundness = Скругление
+From a box with soft corners to a pill = От прямоугольника с мягкими углами до пилюли

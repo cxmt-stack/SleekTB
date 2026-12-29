@@ -702,3 +702,5 @@ The text could not be read = Text se nepodařilo přečíst
 The picture could not be opened = Obrázek se nepodařilo otevřít
 Updates are off: nothing can replace this version by itself = Aktualizace jsou vypnuté: nic nemůže tuto verzi samo nahradit
 Nothing looks for new versions. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Nic nehledá nové verze. Zbytek jen když ho zapnete: počasí (Open-Meteo), texty písní (lrclib.net), e-mail, Discord, kalendáře na adresách, které přidáte, veřejné příspěvky z GitHubu. Webová hledání se otevřou v prohlížeči.
+Roundness = Zaoblení
+From a box with soft corners to a pill = Od krabičky s měkkými rohy po pilulku

@@ -704,3 +704,5 @@ The text could not be read = テキストを読み取れませんでした
 The picture could not be opened = 画像を開けませんでした
 Updates are off: nothing can replace this version by itself = アップデートはオフです。このバージョンが勝手に置き換わることはありません
 Nothing looks for new versions. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = 新しいバージョンを探すものはありません。ほかはオンにした場合のみ: 天気 (Open-Meteo)、歌詞 (lrclib.net)、メール、Discord、追加したアドレスのカレンダー、GitHub の公開コントリビューション。Web 検索はブラウザーで開きます。
+Roundness = 角の丸み
+From a box with soft corners to a pill = 角の柔らかい四角からピル形まで

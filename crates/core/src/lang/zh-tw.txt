@@ -704,3 +704,5 @@ The text could not be read = 無法辨識文字
 The picture could not be opened = 無法開啟圖片
 Updates are off: nothing can replace this version by itself = 更新已關閉：沒有任何東西能自行取代此版本
 Nothing looks for new versions. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = 不會檢查新版本。其餘內容僅在你開啟時連網：天氣 (Open-Meteo)、歌詞 (lrclib.net)、郵件、Discord、你新增的行事曆位址、GitHub 公開貢獻。網頁搜尋會在瀏覽器中開啟。
+Roundness = 圓角
+From a box with soft corners to a pill = 從柔和圓角的方框到膠囊形

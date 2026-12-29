@@ -705,3 +705,5 @@ The text could not be read = Não foi possível ler o texto
 The picture could not be opened = Não foi possível abrir a imagem
 Updates are off: nothing can replace this version by itself = Atualizações desativadas: nada pode substituir esta versão sozinho
 Nothing looks for new versions. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Nada procura novas versões. O resto só se você ativar: clima (Open-Meteo), letras (lrclib.net), e-mail, Discord, calendários nos endereços que você adicionar, contribuições públicas do GitHub. Pesquisas na web abrem no seu navegador.
+Roundness = Arredondamento
+From a box with soft corners to a pill = De uma caixa com cantos suaves a uma pílula

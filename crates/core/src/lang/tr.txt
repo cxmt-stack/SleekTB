@@ -704,3 +704,5 @@ The text could not be read = Metin okunamadı
 The picture could not be opened = Resim açılamadı
 Updates are off: nothing can replace this version by itself = Güncellemeler kapalı: hiçbir şey bu sürümü kendiliğinden değiştiremez
 Nothing looks for new versions. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Hiçbir şey yeni sürüm aramaz. Gerisi yalnızca açarsanız: hava durumu (Open-Meteo), şarkı sözleri (lrclib.net), e-posta, Discord, eklediğiniz adreslerdeki takvimler, GitHub'daki herkese açık katkılar. Web aramaları tarayıcınızda açılır.
+Roundness = Yuvarlaklık
+From a box with soft corners to a pill = Yumuşak köşeli kutudan hapa

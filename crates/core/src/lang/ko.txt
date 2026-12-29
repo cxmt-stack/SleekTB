@@ -701,3 +701,5 @@ Windows has no text recognition for your languages = Windows에 사용 중인 �
 The picture is too big to read = 이미지가 너무 커서 읽을 수 없습니다
 The text could not be read = 텍스트를 읽을 수 없습니다
 The picture could not be opened = 이미지를 열 수 없습니다
+Updates are off: nothing can replace this version by itself = 업데이트가 꺼져 있습니다: 이 버전이 저절로 바뀌지 않습니다
+Nothing looks for new versions. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = 새 버전을 찾는 것은 없습니다. 나머지는 켤 때만: 날씨(Open-Meteo), 가사(lrclib.net), 이메일, Discord, 추가한 주소의 캘린더, GitHub 공개 기여. 웹 검색은 브라우저에서 열립니다.

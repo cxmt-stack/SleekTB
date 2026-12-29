@@ -700,3 +700,5 @@ Windows has no text recognition for your languages = A Windowsban nincs szövegf
 The picture is too big to read = A kép túl nagy a felismeréshez
 The text could not be read = A szöveget nem sikerült felismerni
 The picture could not be opened = A képet nem sikerült megnyitni
+Updates are off: nothing can replace this version by itself = A frissítések ki vannak kapcsolva: semmi sem cserélheti le magától ezt a verziót
+Nothing looks for new versions. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Semmi sem keres új verziókat. A többi csak ha bekapcsolod: időjárás (Open-Meteo), dalszövegek (lrclib.net), e-mail, Discord, naptárak a megadott címeken, nyilvános GitHub-hozzájárulások. A webes keresések a böngészőben nyílnak meg.

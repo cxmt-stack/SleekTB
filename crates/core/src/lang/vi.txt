@@ -703,3 +703,5 @@ Windows has no text recognition for your languages = Windows chưa có nhận d�
 The picture is too big to read = Ảnh quá lớn để đọc
 The text could not be read = Không đọc được văn bản
 The picture could not be opened = Không mở được ảnh
+Updates are off: nothing can replace this version by itself = Đã tắt cập nhật: không gì có thể tự thay phiên bản này
+Nothing looks for new versions. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Không gì tìm phiên bản mới. Phần còn lại chỉ khi bạn bật: thời tiết (Open-Meteo), lời bài hát (lrclib.net), email, Discord, lịch ở các địa chỉ bạn thêm, đóng góp công khai trên GitHub. Tìm kiếm web mở trong trình duyệt.

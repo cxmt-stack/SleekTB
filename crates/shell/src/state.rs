@@ -294,8 +294,6 @@ pub enum Act {
     Set(Change),
     Autostart(bool),
     Claude(Claude),
-    /// Ask for a new version now.
-    LookForUpdate,
     Update,
     ColorPicker,
     Quit,

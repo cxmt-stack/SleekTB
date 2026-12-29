@@ -138,7 +138,8 @@ impl App {
                         self.grab = Grab::App(key, h);
                         self.drag_app(n, x);
                     }
-                    (Slot::Bar(i), None) if far > ISLAND_DRAG && self.shown.panel.is_none() => {
+                    // The apps stay where they are: grabbing them is for moving an app inside.
+                    (Slot::Bar(i), None) if far > ISLAND_DRAG && *i != Island::Apps && self.shown.panel.is_none() => {
                         let i = *i;
                         let place = *place;
                         self.hide_tip();

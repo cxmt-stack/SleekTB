@@ -372,6 +372,12 @@ fn rows(l: &mut List, p: Page) {
                 if !s.apps.is_empty() {
                     l.switch(tr("Quiet notifications"), tr("While this workspace is open"), s.quiet, Act::Set(Rc::new(move |c| c.spaces.list[i].quiet ^= true)));
                     l.switch(tr("Arrange its windows"), "", s.arrange, Act::Set(Rc::new(move |c| c.spaces.list[i].arrange ^= true)));
+                    let empty = move |c: &mut Config| {
+                        let s = &mut c.spaces.list[i];
+                        s.apps.clear();
+                        (s.quiet, s.arrange) = (false, false);
+                    };
+                    l.button(tr("Empty this workspace"), tr("Its apps stay installed and open; only the set is forgotten"), tr("Empty"), Act::Set(Rc::new(empty)));
                 }
             }
             l.section(tr("Tiling"));

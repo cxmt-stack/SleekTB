@@ -722,3 +722,5 @@ Open a window or two first = Önce bir iki pencere açın
 Your open windows, the way Alt+Tab shows them; Settings come back after = Açık pencereleriniz, Alt+Tab'ın gösterdiği gibi; ardından Ayarlar geri gelir
 Peek at windows = Pencerelere göz at
 Pointing at the picture of a window shows it where it is, the others turn to glass = Bir pencerenin resmine gelince pencere yerinde görünür, diğerleri cama döner
+Empty this workspace = Bu çalışma alanını boşalt
+Its apps stay installed and open; only the set is forgotten = Uygulamalar yüklü ve açık kalır; yalnızca küme unutulur

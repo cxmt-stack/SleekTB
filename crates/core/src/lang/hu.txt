@@ -720,3 +720,5 @@ Open a window or two first = Előbb nyiss meg egy-két ablakot
 Your open windows, the way Alt+Tab shows them; Settings come back after = A nyitott ablakaid úgy, ahogy az Alt+Tab mutatja; utána visszajön a Beállítások
 Peek at windows = Ablakok előnézete
 Pointing at the picture of a window shows it where it is, the others turn to glass = Egy ablak képére mutatva az ablak a helyén látszik, a többi üveggé válik
+Empty this workspace = Munkaterület kiürítése
+Its apps stay installed and open; only the set is forgotten = Az alkalmazások telepítve és nyitva maradnak; csak az összeállítás törlődik

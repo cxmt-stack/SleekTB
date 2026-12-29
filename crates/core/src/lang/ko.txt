@@ -721,3 +721,5 @@ Open a window or two first = 먼저 창을 한두 개 여세요
 Your open windows, the way Alt+Tab shows them; Settings come back after = 열린 창을 Alt+Tab처럼 보여 준 뒤 설정으로 돌아옵니다
 Peek at windows = 창 엿보기
 Pointing at the picture of a window shows it where it is, the others turn to glass = 창 그림을 가리키면 그 창이 제자리에 보이고 나머지는 유리처럼 바뀝니다
+Empty this workspace = 이 작업 공간 비우기
+Its apps stay installed and open; only the set is forgotten = 앱은 설치된 채 열려 있고, 묶음만 잊혀집니다

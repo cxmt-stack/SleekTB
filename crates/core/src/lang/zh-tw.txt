@@ -722,3 +722,5 @@ Open a window or two first = 請先開啟一兩個視窗
 Your open windows, the way Alt+Tab shows them; Settings come back after = 以 Alt+Tab 的方式顯示你開啟的視窗，之後回到設定
 Peek at windows = 視窗預覽
 Pointing at the picture of a window shows it where it is, the others turn to glass = 指向視窗的圖片時會在原位顯示該視窗，其他視窗變為玻璃
+Empty this workspace = 清空此工作區
+Its apps stay installed and open; only the set is forgotten = 應用程式仍已安裝並保持開啟，只是忘記這組應用程式

@@ -722,3 +722,5 @@ Open a window or two first = Abre primero una o dos ventanas
 Your open windows, the way Alt+Tab shows them; Settings come back after = Tus ventanas abiertas, como las muestra Alt+Tab; luego vuelve la configuración
 Peek at windows = Vistazo a las ventanas
 Pointing at the picture of a window shows it where it is, the others turn to glass = Señalar la imagen de una ventana la muestra en su sitio y las demás se vuelven cristal
+Empty this workspace = Vaciar este espacio de trabajo
+Its apps stay installed and open; only the set is forgotten = Sus aplicaciones siguen instaladas y abiertas; solo se olvida el conjunto

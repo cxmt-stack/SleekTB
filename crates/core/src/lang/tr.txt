@@ -717,3 +717,6 @@ by {} = {} tarafından
 Made by {} = {} tarafından yapıldı
 Based on Smooth by fursonek = fursonek'in Smooth'u temel alınarak
 The original, which this edition builds on = Bu sürümün üzerine kurulduğu orijinal
+Preview Alt+Tab = Alt+Tab önizlemesi
+Open a window or two first = Önce bir iki pencere açın
+Your open windows, the way Alt+Tab shows them; Settings come back after = Açık pencereleriniz, Alt+Tab'ın gösterdiği gibi; ardından Ayarlar geri gelir

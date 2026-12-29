@@ -718,3 +718,6 @@ by {} = por {}
 Made by {} = Feito por {}
 Based on Smooth by fursonek = Baseado no Smooth de fursonek
 The original, which this edition builds on = O original em que esta edição se baseia
+Preview Alt+Tab = Prévia do Alt+Tab
+Open a window or two first = Abra uma ou duas janelas primeiro
+Your open windows, the way Alt+Tab shows them; Settings come back after = Suas janelas abertas, como o Alt+Tab as mostra; depois as configurações voltam

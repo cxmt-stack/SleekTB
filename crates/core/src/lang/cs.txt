@@ -715,3 +715,6 @@ by {} = od {}
 Made by {} = Vytvořil {}
 Based on Smooth by fursonek = Založeno na Smooth od fursonek
 The original, which this edition builds on = Originál, na kterém tato edice staví
+Preview Alt+Tab = Náhled Alt+Tab
+Open a window or two first = Nejprve otevřete jedno nebo dvě okna
+Your open windows, the way Alt+Tab shows them; Settings come back after = Vaše otevřená okna tak, jak je ukazuje Alt+Tab; potom se nastavení vrátí

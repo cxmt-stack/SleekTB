@@ -717,3 +717,6 @@ by {} = 作者: {}
 Made by {} = 作者: {}
 Based on Smooth by fursonek = fursonek の Smooth がベース
 The original, which this edition builds on = このエディションの元になったオリジナル
+Preview Alt+Tab = Alt+Tab のプレビュー
+Open a window or two first = まずウィンドウを 1 つか 2 つ開いてください
+Your open windows, the way Alt+Tab shows them; Settings come back after = 開いているウィンドウを Alt+Tab と同じように表示し、そのあと設定に戻ります

@@ -37,6 +37,8 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tick {
     Minute,
+    /// The next step of the Alt+Tab preview.
+    Preview,
     /// The next line of the lyrics starts.
     Lyrics,
     /// Time to look at the inboxes again.
@@ -258,6 +260,8 @@ pub struct App {
     pins_were: Vec<String>,
     /// The windows have been looked at once: what is open then was not just opened.
     seen_windows: bool,
+    /// Steps left in the Alt+Tab preview.
+    pub previewing: u8,
     quit: bool,
 }
 
@@ -374,6 +378,7 @@ impl App {
             memory: store::load(&crate::update::memory_file()),
             pins_were: vec![],
             seen_windows: false,
+            previewing: 0,
             quit: false,
         };
         a.tidy();
@@ -703,6 +708,7 @@ impl App {
             }
             Tick::Hop => self.hop(),
             Tick::Switcher => self.open_switcher(),
+            Tick::Preview => self.preview_step(),
             Tick::Apps => {
                 self.apps_at = None;
                 self.refresh_apps();

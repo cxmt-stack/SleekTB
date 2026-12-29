@@ -130,7 +130,7 @@ impl List<'_, '_, '_> {
     }
     fn choose(&mut self, title: &str, sub: &str, items: &[(String, bool, Act)]) {
         let w = items.iter().map(|i| self.ui.p.measure(&i.0, 12.5, 600)).fold(0.0, f32::max) + 26.0;
-        let w = (w * items.len() as f32).min((self.a.w - 2.0 * ROW_PAD) * 0.62);
+        let w = (w * items.len() as f32).min((self.a.w - 2.0 * ROW_PAD) * 0.72);
         let Some(q) = self.row(title, sub, w) else { return };
         let r = rect(q.right() - w, q.cy() - 17.0, w, 34.0);
         let from = self.ui.out.spots.len();
@@ -235,9 +235,10 @@ fn rows(l: &mut List, p: Page) {
             accent(l);
             l.pick(
                 tr("Alt+Tab"),
-                tr("How the windows are shown"),
+                "",
                 picks!(cfg.look.switcher, look.switcher; tr("Grid") => SwitcherStyle::Grid, tr("Ribbon") => SwitcherStyle::Ribbon, tr("Carousel") => SwitcherStyle::Carousel, tr("List") => SwitcherStyle::List, tr("Map") => SwitcherStyle::Map, tr("Icons") => SwitcherStyle::Icons),
             );
+            l.button(tr("Preview Alt+Tab"), tr("Your open windows, the way Alt+Tab shows them; Settings come back after"), tr("Play"), Act::PreviewSwitcher);
             l.pick(tr("Volume and brightness"), tr("Glow: dials you read at a glance"), picks!(cfg.look.dials, look.dials; tr("Sliders") => false, tr("Glow") => true));
             l.toggle(tr("Desktop menu"), tr("Right-click on the desktop opens the entries of Windows in Sleek's glass"), cfg.look.desktop_menu, |c| c.look.desktop_menu ^= true);
             l.toggle(tr("White pointers"), tr("A set drawn to go with the bar; yours come back when Sleek closes"), cfg.look.pointers, |c| c.look.pointers ^= true);

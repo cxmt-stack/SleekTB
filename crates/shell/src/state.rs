@@ -297,6 +297,8 @@ pub enum Act {
     RecentHide(String),
     /// Forget the apps opened last.
     RecentAppsClear,
+    /// Show the window switcher for a moment, as Alt+Tab would.
+    PreviewSwitcher,
     /// Take one app off the recent apps.
     RecentAppHide(String),
     Town(Town),
@@ -498,6 +500,8 @@ pub struct State {
     pub kept_settings: Option<Page>,
     /// Settings are open right now.
     pub settings_shown: bool,
+    /// How far Settings were dragged away from the middle of the screen.
+    pub sheet_offset: (f32, f32),
     pub weather: Option<Weather>,
     pub towns: Vec<Town>,
     pub events: Vec<Event>,
@@ -615,6 +619,7 @@ impl State {
             start_island: smooth_core::config::Island::Apps,
             kept_settings: None,
             settings_shown: false,
+            sheet_offset: (0.0, 0.0),
             weather: None,
             towns: vec![],
             events: vec![],

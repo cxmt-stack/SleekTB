@@ -41,6 +41,12 @@ pub enum Grab {
     Island(Island),
     /// A window hanging on the pointer by its picture.
     Window,
+    /// Settings being moved: where the pointer and the offset were when it began.
+    Sheet {
+        x: f32,
+        y: f32,
+        from: (f32, f32),
+    },
 }
 
 /// Pointer travel that turns a click into a drag.
@@ -178,6 +184,18 @@ impl App {
                 self.drag_island(n, i, x);
             }
             Grab::Window => {}
+            Grab::Sheet { x: x0, y: y0, from } => {
+                let by = (from.0 + x - x0, from.1 + y - y0);
+                // Never further than the screen allows, so that it does not stick when dragged back.
+                let ctx = self.screens[n].ctx;
+                let s = crate::views::size(&self.st, &self.gfx.shared, ctx, &What::Settings(Page::General));
+                let mid = crate::layout::middle(ctx, s);
+                let by = (by.0.clamp(-mid.x, ctx.w - s.0 - mid.x), by.1.clamp(-mid.y, ctx.h - s.1 - mid.y));
+                if by != self.st.sheet_offset {
+                    self.st.sheet_offset = by;
+                    self.dirty |= topic::VIEW;
+                }
+            }
         }
     }
 
@@ -359,6 +377,13 @@ impl App {
             // On an empty part of the bar the right button still means the bar's menu.
             if self.is_island(n, slot) && button == Button::Right {
                 self.open_menu(What::Menu(Menu::Bar), self.screens[n].m.id, x, y);
+            } else if slot == Slot::Sheet && button == Button::Left && matches!(self.panel(), Some(What::Settings(_))) {
+                // Settings go where they are dragged by any part that is not a control.
+                if wins::foreground() != h {
+                    self.keep_open(h);
+                }
+                win::capture(Some(h));
+                self.grab = Grab::Sheet { x, y, from: self.st.sheet_offset };
             } else {
                 self.set_field(self.home_field());
             }
@@ -512,7 +537,7 @@ impl App {
                 self.shown.cargo = None;
                 self.dirty |= topic::VIEW;
             }
-            Grab::Text(..) => {}
+            Grab::Text(..) | Grab::Sheet { .. } => {}
         }
     }
 
@@ -1166,6 +1191,37 @@ impl App {
         if n > 0 {
             self.st.selected = (self.st.selected as isize + by).rem_euclid(n as isize) as usize;
             self.dirty |= topic::VIEW;
+        }
+    }
+    /// Alt+Tab for a moment, without Alt: it goes through a few windows, then Settings come back.
+    pub fn preview_switcher(&mut self) {
+        self.windows();
+        let all: Vec<isize> = self.st.wins.iter().map(|w| w.hwnd).collect();
+        if all.is_empty() {
+            return self.say(tr("Preview Alt+Tab"), tr("Open a window or two first"));
+        }
+        self.st.switch_places = all.iter().filter_map(|h| Some((*h, wins::share(*h)?))).collect();
+        (self.switch_all, self.st.switch, self.st.selected) = (all.clone(), all, 0);
+        self.st.drafts.remove(&Field::Filter);
+        self.previewing = 4;
+        self.open(What::Switcher, Some(self.here()), None);
+        self.after(Tick::Preview, 800);
+    }
+    pub fn preview_step(&mut self) {
+        // Somebody chose a window or closed it: that is the end of it.
+        if self.previewing == 0 || self.panel() != Some(&What::Switcher) {
+            self.previewing = 0;
+            return;
+        }
+        self.previewing -= 1;
+        if self.previewing > 0 {
+            self.choose(1);
+            self.after(Tick::Preview, 700);
+            return;
+        }
+        self.close(false);
+        if let Some(p) = self.st.kept_settings {
+            self.open(What::Settings(p), Some(self.here()), None);
         }
     }
     pub fn open_switcher(&mut self) {

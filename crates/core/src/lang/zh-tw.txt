@@ -717,3 +717,6 @@ by {} = 作者 {}
 Made by {} = 作者 {}
 Based on Smooth by fursonek = 基於 fursonek 的 Smooth
 The original, which this edition builds on = 此版本所根據的原版
+Preview Alt+Tab = 預覽 Alt+Tab
+Open a window or two first = 請先開啟一兩個視窗
+Your open windows, the way Alt+Tab shows them; Settings come back after = 以 Alt+Tab 的方式顯示你開啟的視窗，之後回到設定

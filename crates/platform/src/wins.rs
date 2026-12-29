@@ -728,6 +728,49 @@ pub fn describe(exe: &str) -> String {
     read().unwrap_or_else(|| file_stem(exe))
 }
 
+/// The windows the last Show desktop put away, front to back.
+static PUT_AWAY: std::sync::Mutex<Vec<isize>> = std::sync::Mutex::new(Vec::new());
+
+/// Show the desktop, or bring back what it put away. Unlike the taskbar's own button this also takes down
+/// games and other programs in full screen, which that button leaves where they are.
+pub fn toggle_desktop() -> bool {
+    unsafe extern "system" fn add(h: HWND, l: LPARAM) -> BOOL {
+        unsafe { (*(l.0 as *mut Vec<HWND>)).push(h) };
+        true.into()
+    }
+    let mut all: Vec<HWND> = Vec::with_capacity(256);
+    unsafe {
+        let _ = EnumWindows(Some(add), LPARAM(&mut all as *mut _ as isize));
+    }
+    let me = unsafe { GetCurrentProcessId() };
+    let open: Vec<isize> =
+        all.into_iter().filter(|h| unsafe { !IsIconic(*h).as_bool() } && pid(*h) != me).filter(|h| on_taskbar(*h) || fullscreen(h.0 as isize).is_some()).map(|h| h.0 as isize).collect();
+    let mut away = PUT_AWAY.lock().unwrap_or_else(|e| e.into_inner());
+    away.retain(|h| exists(*h) && unsafe { IsIconic(hwnd(*h)).as_bool() });
+    if open.is_empty() {
+        // Back to how it was: the one at the back first, so the front one ends up in front.
+        for h in away.iter().rev() {
+            unsafe {
+                let _ = ShowWindowAsync(hwnd(*h), SW_RESTORE);
+            }
+        }
+        if let Some(top) = away.first() {
+            crate::util::foreground(hwnd(*top));
+        }
+        away.clear();
+        return true;
+    }
+    // A game in exclusive full screen lets go once something else is in front.
+    if let Ok(desk) = unsafe { FindWindowW(w!("Progman"), None) } {
+        crate::util::foreground(desk);
+    }
+    for h in &open {
+        minimize(*h);
+    }
+    *away = open;
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

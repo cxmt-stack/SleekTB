@@ -479,6 +479,8 @@ pub struct State {
     pub volume_until: Option<Instant>,
     pub tray: Vec<os::tray::Icon>,
 
+    /// The island Home grows out of: the clock when it was clicked there, else the pill.
+    pub home_island: smooth_core::config::Island,
     pub weather: Option<Weather>,
     pub towns: Vec<Town>,
     pub events: Vec<Event>,
@@ -592,6 +594,7 @@ impl State {
             shot: None,
             volume_until: None,
             tray: vec![],
+            home_island: smooth_core::config::Island::Pill,
             weather: None,
             towns: vec![],
             events: vec![],

@@ -749,6 +749,10 @@ impl Page {
         }
     }
     /// Glide the scrolled part so that `y` of its content is in the middle of what is seen.
+    /// How wide the scrolled part is, if there is one.
+    pub fn body_width(&self) -> Option<f32> {
+        self.body.as_ref().map(|b| b.area.w)
+    }
     pub fn centre_on(&mut self, cx: &Cx, w: &What, y: f32) -> Result<()> {
         let spring = cx.motion.follow().map(|s| Spring::new(s.omega, 1.0));
         match self.body.as_mut() {

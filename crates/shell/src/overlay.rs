@@ -49,7 +49,15 @@ pub fn grows_from(st: &State, w: &What) -> Option<Island> {
     if st.cfg.bar.floating_panels {
         None
     } else {
-        panel_owner(w)
+        owner(st, w)
+    }
+}
+
+/// The island a panel belongs to right now: Home can belong to the clock.
+pub fn owner(st: &State, w: &What) -> Option<Island> {
+    match w {
+        What::Home => Some(st.home_island),
+        _ => panel_owner(w),
     }
 }
 

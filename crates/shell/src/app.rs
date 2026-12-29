@@ -506,14 +506,14 @@ impl App {
         let wanted: Vec<String> = self.st.wanted.borrow_mut().drain().collect();
         self.take_off();
         if std::mem::take(&mut self.lyric_scroll) {
-            if let Some(y) = crate::views::player::now_at(&self.st) {
-                for s in &mut self.screens {
-                    if let Some(slot) = s.slot_of(&What::Player) {
-                        let _ = s.with(&self.st, self.motion, slot, |cx, p| {
-                            let what = p.what.clone();
-                            p.page.centre_on(cx, &what, y)
-                        });
-                    }
+            for s in &mut self.screens {
+                if let Some(slot) = s.slot_of(&What::Player) {
+                    let st = &self.st;
+                    let _ = s.with(st, self.motion, slot, |cx, p| {
+                        let what = p.what.clone();
+                        let y = p.page.body_width().and_then(|w| crate::views::player::now_at(st, &cx.gfx.shared, w));
+                        y.map(|y| p.page.centre_on(cx, &what, y))
+                    });
                 }
             }
         }
@@ -1876,6 +1876,9 @@ impl App {
 
     /// Open a panel. `from`: what it belongs to; found out when not given.
     pub fn open(&mut self, what: What, monitor: Option<isize>, from: Option<Rect>) {
+        if what != What::Home {
+            self.st.home_island = Island::Pill;
+        }
         if what == What::Player {
             self.after(Tick::Lyrics, 1);
             self.want_lyrics();
@@ -1893,6 +1896,7 @@ impl App {
             What::Weather | What::Quick(_) => Island::Status,
             What::Start if self.st.cfg.bar.floating_panels => Island::Apps,
             What::Windows(_) => Island::Apps,
+            What::Home => self.st.home_island,
             _ => Island::Pill,
         };
         let from = from.or_else(|| {
@@ -2013,6 +2017,7 @@ impl App {
         self.close_menu();
         self.shown.tip = None;
         let Some(p) = self.shown.panel.take() else { return };
+        self.st.home_island = Island::Pill;
         if p.what == What::Switcher {
             self.clear_switch();
         }

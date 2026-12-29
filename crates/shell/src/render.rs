@@ -147,7 +147,7 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             st.selected = 2.min(st.switch.len().saturating_sub(1));
             What::Switcher
         }
-        "voice-discord" | "settings-discord" | "menu-discord-input" => {
+        "voice-discord" | "settings-discord" | "settings-discord-new" | "menu-discord-input" => {
             let dev = |all: &[(&str, &str)], chosen: &str| smooth_core::discord::Devices { chosen: chosen.into(), all: all.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect() };
             st.in_use.microphone = vec![r"C:\Users\ada\AppData\Local\Discord\app-1.0\Discord.exe".into()];
             st.cfg.feeds.discord = "1187654321098765432".into();
@@ -167,6 +167,10 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             } else if name == "voice-discord" {
                 What::Voice
             } else {
+                if name == "settings-discord-new" {
+                    st.cfg.feeds.discord.clear();
+                    st.discord.connected = false;
+                }
                 What::Settings(Page::Feeds)
             }
         }
@@ -198,7 +202,7 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             let words = [
                 "Northern lights above the bay",
                 "We drove until the morning came",
-                "Your hand was cold, the radio low",
+                "Your hand was cold, the radio low and every word we never said was hanging in the air between us like a song",
                 "And every station sang the same",
                 "Hold on, hold on",
                 "The quiet hours are ours to keep",

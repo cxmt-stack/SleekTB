@@ -509,10 +509,19 @@ fn rows(l: &mut List, p: Page) {
             l.note(tr("The password goes into the Windows vault, on this PC only. The inbox is only read, nothing is marked or moved."));
             l.section("Discord");
             let dc = &st.discord;
+            if !dc.connected && !dc.signed_in {
+                let _ = l.row(tr("Discord is not running"), tr("Open Discord on this PC first; Smooth talks to it there, not over the internet"), 0.0);
+            }
             if cfg.feeds.discord.is_empty() {
-                l.note(tr("Mute, deafen and hang up in Discord itself, from the pill. Discord lets only an app of your own do that: on discord.com/developers/applications make a new application, add http://localhost under OAuth2 → Redirects, then copy its Client ID and Client Secret here."));
-                l.button(tr("Discord's page for apps"), "discord.com/developers", tr("Open"), Act::Url("https://discord.com/developers/applications".into()));
-                l.field(tr("Client ID"), tr("Under OAuth2 in your app"), Field::DiscordId, "1234567890");
+                l.note(tr("Mute, deafen and hang up in Discord itself, from the pill. Discord allows that only for an app you make yourself. It is free and takes about two minutes:"));
+                l.button(
+                    tr("1. Make an app of your own"),
+                    tr("On Discord's page for apps: New Application, any name, Create"),
+                    tr("Open"),
+                    Act::Url("https://discord.com/developers/applications".into()),
+                );
+                l.button(tr("2. Add the redirect"), tr("In your app: OAuth2 → Redirects → Add Redirect, paste http://localhost, Save Changes"), tr("Copy"), Act::Copy("http://localhost".into()));
+                l.field(tr("3. Paste the Client ID"), tr("Under OAuth2 in your app; Enter goes on"), Field::DiscordId, "1234567890");
             } else {
                 let sub = match (dc.trouble, dc.signed_in, dc.connected) {
                     (Some(t), _, _) => tr(t).to_string(),
@@ -522,10 +531,12 @@ fn rows(l: &mut List, p: Page) {
                 };
                 l.button(&format!("{} {}", tr("App"), cfg.feeds.discord), &sub, tr("Remove"), Act::DiscordForget);
                 if !dc.signed_in {
+                    let oauth = format!("https://discord.com/developers/applications/{}/oauth2", cfg.feeds.discord);
                     if !smooth_platform::discord::has_secret() || st.field == Some(Field::DiscordSecret) {
+                        l.button(tr("4. Copy the Client Secret"), tr("On the OAuth2 page of your app: Reset Secret, then Copy"), tr("Open"), Act::Url(oauth));
                         l.field(tr("Client secret"), tr("Enter connects; it goes into the Windows vault"), Field::DiscordSecret, tr("Client secret"));
                     } else {
-                        l.button(tr("Sign in"), tr("Discord asks you once to authorize"), tr("Connect"), Act::DiscordSignIn);
+                        l.button(tr("5. Sign in"), tr("Discord shows a window once: choose Authorize"), tr("Connect"), Act::DiscordSignIn);
                     }
                 }
             }

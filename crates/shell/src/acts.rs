@@ -5,6 +5,7 @@ use crate::overlay::{grows_from, panel_owner, Slot};
 use crate::state::*;
 use crate::surface::{Poke, STEP};
 use crate::views::topic;
+use smooth_core::config::Island;
 use smooth_core::edit::TextBox;
 use smooth_core::i18n::tr;
 use smooth_core::removal::Remove;
@@ -28,7 +29,7 @@ pub struct At {
 impl App {
     pub fn show_desktop(&mut self) {
         self.close(false);
-        if !taskbar::toggle_desktop() {
+        if !smooth_platform::wins::toggle_desktop() {
             self.say(tr("Show desktop"), tr("That did not work"));
         }
     }
@@ -56,6 +57,14 @@ impl App {
                 if self.is_open(&w, at.monitor) && !self.soft {
                     self.close(true)
                 } else {
+                    if w == What::Home {
+                        // Home grows out of what was clicked: the clock or the pill.
+                        let i = if at.slot == Slot::Bar(Island::Status) { Island::Status } else { Island::Pill };
+                        if self.st.home_island != i && self.panel() == Some(&What::Home) {
+                            self.close(false);
+                        }
+                        self.st.home_island = i;
+                    }
                     let from = (self.st.cfg.bar.floating_panels && panel_owner(&w).is_some() || matches!(w, What::Widget(smooth_core::config::Island::Apps))).then_some(at.from);
                     self.open(w, Some(at.monitor), from)
                 }
@@ -521,7 +530,10 @@ impl App {
             }
             Act::Copy(t) => {
                 if self.copy(&t) {
-                    self.close(true);
+                    // Settings stay open: a setup step may say to copy something.
+                    if !matches!(self.panel(), Some(What::Settings(_))) {
+                        self.close(true);
+                    }
                     self.say(tr("Copied"), &t);
                 }
             }

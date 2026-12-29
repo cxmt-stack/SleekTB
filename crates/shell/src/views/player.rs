@@ -2,6 +2,8 @@
 use super::bar::music_color;
 use crate::state::*;
 use crate::ui::*;
+use smooth_compose::painter::Shared;
+use smooth_compose::{Align, TextStyle};
 use smooth_core::date::countdown;
 use smooth_core::i18n::tr;
 use smooth_core::{rect, Rect};
@@ -89,23 +91,53 @@ fn lyrics(ui: &mut Ui, a: Rect) {
         return;
     }
     // All of them, scrolled so that the line being sung stays in the middle; the compositor glides to the next.
-    ui.out.body = Some((a, PAD_LINES * 2.0 + got.synced.len() as f32 * ROW));
+    let rows = rows(ui.p.shared(), &got.synced, a.w);
+    ui.out.body = Some((a, PAD_LINES * 2.0 + rows.last().map_or(0.0, |r| r.0 + r.1)));
 }
 
 /// Room above the first line and below the last, so that they too can stand in the middle.
 pub const PAD_LINES: f32 = 200.0;
 pub const ROW: f32 = 40.0;
+/// The line being sung; every row has room for it, so nothing moves when the next one starts.
+const SUNG: (f32, u16) = (21.0, 700);
+/// Between the lines of one long lyric.
+const LEADING: f32 = 6.0;
 
-/// Where the line being sung lies in the scrolled lyrics, to keep it in the middle.
-pub fn now_at(st: &State) -> Option<f32> {
+fn shown(text: &str) -> &str {
+    if text.is_empty() {
+        "♪"
+    } else {
+        text
+    }
+}
+
+/// Where each lyric starts below the padding, and how high it is: a long one takes more lines instead of being cut.
+pub fn rows(sh: &Shared, synced: &[(i64, String)], w: f32) -> Vec<(f32, f32)> {
+    let mut y = 0.0;
+    synced
+        .iter()
+        .map(|(_, t)| {
+            let h = (sh.measure(shown(t), SUNG.0, SUNG.1, Some(w)).1 + 2.0 * LEADING + 4.0).max(ROW);
+            let r = (y, h);
+            y += h;
+            r
+        })
+        .collect()
+}
+
+/// Where the line being sung lies in the scrolled lyrics, to keep it in the middle; `w` is how wide they are.
+pub fn now_at(st: &State, sh: &Shared, w: f32) -> Option<f32> {
     let t = st.track.as_ref()?;
     let (_, Some(l)) = st.lyrics.as_ref().filter(|l| l.0 == lyrics_key(t))? else { return None };
     if l.synced.is_empty() {
         return None;
     }
-    let i = smooth_core::lyrics::line_at(&l.synced, (t.now() * 1000.0) as i64);
+    let rows = rows(sh, &l.synced, w);
     // Before the first line the first one waits a little below the middle.
-    Some(PAD_LINES + i.map_or(-1.0, |i| i as f32) * ROW + ROW / 2.0)
+    Some(match smooth_core::lyrics::line_at(&l.synced, (t.now() * 1000.0) as i64) {
+        Some(i) => PAD_LINES + rows[i].0 + rows[i].1 / 2.0,
+        None => PAD_LINES - ROW / 2.0,
+    })
 }
 
 /// The scrolled words of lyrics without times.
@@ -116,17 +148,21 @@ pub fn body(ui: &mut Ui) {
     if !l.synced.is_empty() {
         let ms = st.track.as_ref().map_or(0, |t| (t.now() * 1000.0) as i64);
         let now = smooth_core::lyrics::line_at(&l.synced, ms).map_or(-1, |n| n as i32);
-        for (i, (_, text)) in l.synced.iter().enumerate() {
-            let r = rect(a.x, a.y + PAD_LINES + i as f32 * ROW, a.w, ROW);
-            let text = if text.is_empty() { "♪" } else { text.as_str() };
+        let rows = rows(ui.p.shared(), &l.synced, a.w);
+        for (i, ((_, text), (y, h))) in l.synced.iter().zip(rows).enumerate() {
+            let text = shown(text);
             let off = (i as i32 - now).abs() as f32;
-            if i as i32 == now {
-                ui.text(text, r, 21.0, 700, c.text);
+            let (size, weight, color) = if i as i32 == now {
+                (SUNG.0, SUNG.1, c.text)
             } else {
                 // Sung lines fade faster than those still to come.
                 let k = if (i as i32) < now { 0.22 } else { 0.14 };
-                ui.text(text, r.inset(0.0, 4.0), 16.0, 500, c.dim.alpha((1.0 - off * k).max(0.18)));
-            }
+                (16.0, 500, c.dim.alpha((1.0 - off * k).max(0.18)))
+            };
+            // Upright in its row, however many lines it takes at this size.
+            let th = ui.p.shared().measure(text, size, weight, Some(a.w)).1;
+            let r = rect(a.x, a.y + PAD_LINES + y + (h - th) / 2.0, a.w, th + 2.0);
+            ui.p.text(text, r, TextStyle { size, weight, align: Align::Left, color, wrap: true });
         }
         return;
     }

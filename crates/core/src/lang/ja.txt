@@ -709,3 +709,7 @@ From a box with soft corners to a pill = 角の柔らかい四角からピル形
 Remove from Recent = 最近から削除
 Clear the recent files = 最近のファイルをクリア
 Only from this list: the files stay = この一覧からだけ消えます。ファイルは残ります
+Recent apps = 最近のアプリ
+Clear the recent apps = 最近のアプリをクリア
+Only from this list: the apps stay = この一覧からだけ消えます。アプリは残ります
+Recent files = 最近のファイル

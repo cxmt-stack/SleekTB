@@ -709,3 +709,7 @@ From a box with soft corners to a pill = Yumuşak köşeli kutudan hapa
 Remove from Recent = Son kullanılanlardan kaldır
 Clear the recent files = Son dosyaları temizle
 Only from this list: the files stay = Yalnızca bu listeden: dosyalar kalır
+Recent apps = Son uygulamalar
+Clear the recent apps = Son uygulamaları temizle
+Only from this list: the apps stay = Yalnızca bu listeden: uygulamalar kalır
+Recent files = Son dosyalar

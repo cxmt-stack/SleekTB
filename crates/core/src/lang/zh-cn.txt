@@ -709,3 +709,7 @@ From a box with soft corners to a pill = 从柔和圆角的方框到胶囊形
 Remove from Recent = 从最近中移除
 Clear the recent files = 清除最近文件
 Only from this list: the files stay = 只从此列表中移除：文件仍保留
+Recent apps = 最近使用的应用
+Clear the recent apps = 清除最近使用的应用
+Only from this list: the apps stay = 只从此列表中移除：应用仍保留
+Recent files = 最近文件

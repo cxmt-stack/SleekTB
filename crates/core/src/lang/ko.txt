@@ -708,3 +708,7 @@ From a box with soft corners to a pill = 부드러운 모서리의 상자부터 
 Remove from Recent = 최근 항목에서 제거
 Clear the recent files = 최근 파일 지우기
 Only from this list: the files stay = 이 목록에서만 지워지며 파일은 그대로입니다
+Recent apps = 최근 앱
+Clear the recent apps = 최근 앱 지우기
+Only from this list: the apps stay = 이 목록에서만 지워지며 앱은 그대로입니다
+Recent files = 최근 파일

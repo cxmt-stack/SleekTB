@@ -559,6 +559,8 @@ impl App {
                 // Another one comes up in its place.
                 self.ask_recent();
             }
+            Act::RecentAppsClear => self.set(|c| c.search.recent_apps.clear()),
+            Act::RecentAppHide(id) => self.set(move |c| c.search.recent_apps.retain(|a| *a != id)),
             Act::ReadScreen => {
                 smooth_platform::ocr::want();
                 self.act(Act::Url("ms-screenclip:".into()), at);

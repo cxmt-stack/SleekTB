@@ -706,3 +706,7 @@ From a box with soft corners to a pill = Od pudełka o miękkich rogach do pigu�
 Remove from Recent = Usuń z ostatnich
 Clear the recent files = Wyczyść ostatnie pliki
 Only from this list: the files stay = Tylko z tej listy: pliki zostają
+Recent apps = Ostatnie aplikacje
+Clear the recent apps = Wyczyść ostatnie aplikacje
+Only from this list: the apps stay = Tylko z tej listy: aplikacje zostają
+Recent files = Ostatnie pliki

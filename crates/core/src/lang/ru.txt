@@ -706,3 +706,7 @@ From a box with soft corners to a pill = От прямоугольника с м
 Remove from Recent = Убрать из недавних
 Clear the recent files = Очистить недавние файлы
 Only from this list: the files stay = Только из этого списка: файлы остаются
+Recent apps = Недавние приложения
+Clear the recent apps = Очистить недавние приложения
+Only from this list: the apps stay = Только из этого списка: приложения остаются
+Recent files = Недавние файлы

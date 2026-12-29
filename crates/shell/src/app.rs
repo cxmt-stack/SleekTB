@@ -256,6 +256,8 @@ pub struct App {
     memory: Memory,
     /// The pins the order of the apps was made for.
     pins_were: Vec<String>,
+    /// The windows have been looked at once: what is open then was not just opened.
+    seen_windows: bool,
     quit: bool,
 }
 
@@ -371,6 +373,7 @@ impl App {
             apps_again: vec![],
             memory: store::load(&crate::update::memory_file()),
             pins_were: vec![],
+            seen_windows: false,
             quit: false,
         };
         a.tidy();
@@ -1701,6 +1704,9 @@ impl App {
             // Its picture was looked for while there was no window to ask.
             self.to.loader.load(t.id.clone(), t.windows.first().copied());
         }
+        // Apps that came now, newest first, for Start; only those that can be started from there again.
+        let came: Vec<String> = if self.seen_windows { smooth_core::tasks::opened(&st.tasks, &tasks).filter(|t| st.apps.iter().any(|a| a.id == t.id)).map(|t| t.id.clone()).collect() } else { vec![] };
+        self.seen_windows = true;
         if tasks != st.tasks || list != st.wins {
             self.dirty |= topic::APPS;
         }
@@ -1711,6 +1717,9 @@ impl App {
         // Discord came: it may be talked to now.
         if !self.st.discord.connected && !self.st.cfg.feeds.discord.is_empty() && fresh.iter().any(|h| self.st.wins.iter().any(|w| w.hwnd == *h && w.exe.to_lowercase().ends_with("discord.exe"))) {
             self.to.discord.send(os::discord::Cmd::Connect);
+        }
+        if !came.is_empty() {
+            self.set(move |c| came.iter().rev().for_each(|id| c.search.opened_app(id)));
         }
         self.tile();
         self.remember();

@@ -710,3 +710,7 @@ From a box with soft corners to a pill = De uma caixa com cantos suaves a uma p�
 Remove from Recent = Remover dos recentes
 Clear the recent files = Limpar os arquivos recentes
 Only from this list: the files stay = Só desta lista: os arquivos ficam
+Recent apps = Apps recentes
+Clear the recent apps = Limpar os apps recentes
+Only from this list: the apps stay = Só desta lista: os apps ficam
+Recent files = Arquivos recentes

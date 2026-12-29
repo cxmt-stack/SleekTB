@@ -707,3 +707,7 @@ From a box with soft corners to a pill = Od krabičky s měkkými rohy po pilulk
 Remove from Recent = Odebrat z nedávných
 Clear the recent files = Vymazat nedávné soubory
 Only from this list: the files stay = Jen z tohoto seznamu: soubory zůstanou
+Recent apps = Nedávné aplikace
+Clear the recent apps = Vymazat nedávné aplikace
+Only from this list: the apps stay = Jen z tohoto seznamu: aplikace zůstanou
+Recent files = Nedávné soubory

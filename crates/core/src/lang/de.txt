@@ -707,3 +707,7 @@ From a box with soft corners to a pill = Von einem Kasten mit weichen Ecken bis 
 Remove from Recent = Aus Zuletzt verwendet entfernen
 Clear the recent files = Zuletzt verwendete Dateien leeren
 Only from this list: the files stay = Nur aus dieser Liste: die Dateien bleiben
+Recent apps = Zuletzt verwendete Apps
+Clear the recent apps = Zuletzt verwendete Apps leeren
+Only from this list: the apps stay = Nur aus dieser Liste: die Apps bleiben
+Recent files = Zuletzt verwendete Dateien

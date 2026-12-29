@@ -706,3 +706,7 @@ From a box with soft corners to a pill = Da una scatola con angoli morbidi a una
 Remove from Recent = Rimuovi dai recenti
 Clear the recent files = Cancella i file recenti
 Only from this list: the files stay = Solo da questo elenco: i file restano
+Recent apps = App recenti
+Clear the recent apps = Cancella le app recenti
+Only from this list: the apps stay = Solo da questo elenco: le app restano
+Recent files = File recenti

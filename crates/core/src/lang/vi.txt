@@ -710,3 +710,7 @@ From a box with soft corners to a pill = Từ hộp có góc mềm đến viên 
 Remove from Recent = Xóa khỏi Gần đây
 Clear the recent files = Xóa danh sách tệp gần đây
 Only from this list: the files stay = Chỉ khỏi danh sách này: tệp vẫn còn
+Recent apps = Ứng dụng gần đây
+Clear the recent apps = Xóa danh sách ứng dụng gần đây
+Only from this list: the apps stay = Chỉ khỏi danh sách này: ứng dụng vẫn còn
+Recent files = Tệp gần đây

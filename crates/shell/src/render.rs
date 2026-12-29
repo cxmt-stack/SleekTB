@@ -235,7 +235,10 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             st.drafts.insert(Field::Calc, TextBox::new("249×15%"));
             What::Home
         }
-        "start" => What::Start,
+        "start" => {
+            st.cfg.search.recent_apps = ["MSEdge", "Microsoft.WindowsTerminal_8wekyb3d8bbwe!App", "Gone.App", "Microsoft.Paint_8wekyb3d8bbwe!App"].map(String::from).to_vec();
+            What::Start
+        }
         "search" => {
             st.drafts.insert(Field::Search, TextBox::new("no"));
             st.field = Some(Field::Search);

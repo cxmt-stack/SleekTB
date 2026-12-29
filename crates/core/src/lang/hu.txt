@@ -707,3 +707,7 @@ From a box with soft corners to a pill = Lágy sarkú doboztól a kapszuláig
 Remove from Recent = Eltávolítás a legutóbbiak közül
 Clear the recent files = Legutóbbi fájlok törlése a listáról
 Only from this list: the files stay = Csak erről a listáról: a fájlok megmaradnak
+Recent apps = Legutóbbi alkalmazások
+Clear the recent apps = Legutóbbi alkalmazások törlése a listáról
+Only from this list: the apps stay = Csak erről a listáról: az alkalmazások megmaradnak
+Recent files = Legutóbbi fájlok

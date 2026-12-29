@@ -295,6 +295,10 @@ pub enum Act {
     RecentClear,
     /// Take one file off the recent list.
     RecentHide(String),
+    /// Forget the apps opened last.
+    RecentAppsClear,
+    /// Take one app off the recent apps.
+    RecentAppHide(String),
     Town(Town),
     Set(Change),
     Autostart(bool),

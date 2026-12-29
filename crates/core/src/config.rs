@@ -318,10 +318,20 @@ pub struct SearchCfg {
     pub recent_cleared: u64,
     /// Files taken off the recent list one by one.
     pub recent_hidden: Vec<String>,
+    /// The apps opened last, newest first.
+    pub recent_apps: Vec<String>,
 }
 impl SearchCfg {
     /// No more files are kept off the list one by one than this.
     pub const HIDDEN_MAX: usize = 200;
+    /// How many recent apps are remembered.
+    pub const APPS_MAX: usize = 12;
+    /// An app was opened: it goes first.
+    pub fn opened_app(&mut self, id: &str) {
+        self.recent_apps.retain(|a| a != id);
+        self.recent_apps.insert(0, id.to_string());
+        self.recent_apps.truncate(Self::APPS_MAX);
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -450,7 +460,7 @@ impl Default for WeatherCfg {
 }
 impl Default for SearchCfg {
     fn default() -> Self {
-        Self { engine: Engine::Google, files: true, recent: true, all_apps: true, recent_cleared: 0, recent_hidden: vec![] }
+        Self { engine: Engine::Google, files: true, recent: true, all_apps: true, recent_cleared: 0, recent_hidden: vec![], recent_apps: vec![] }
     }
 }
 impl Default for Alerts {
@@ -678,5 +688,23 @@ mod roundness_tests {
         assert_eq!(l.corner(20.0), 20.0);
         l.roundness = 7.0;
         assert_eq!(l.corner(20.0), 20.0);
+    }
+}
+
+#[cfg(test)]
+mod recent_app_tests {
+    use super::*;
+    #[test]
+    fn the_last_one_opened_goes_first() {
+        let mut s = SearchCfg::default();
+        for id in ["a", "b", "a", "c"] {
+            s.opened_app(id);
+        }
+        assert_eq!(s.recent_apps, ["c", "a", "b"]);
+        for n in 0..30 {
+            s.opened_app(&n.to_string());
+        }
+        assert_eq!(s.recent_apps.len(), SearchCfg::APPS_MAX);
+        assert_eq!(s.recent_apps[0], "29");
     }
 }

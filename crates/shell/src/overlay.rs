@@ -57,6 +57,8 @@ pub fn grows_from(st: &State, w: &What) -> Option<Island> {
 pub fn owner(st: &State, w: &What) -> Option<Island> {
     match w {
         What::Home => Some(st.home_island),
+        What::Start if st.start_island == Island::Apps && !st.cfg.bar.order.contains(&Island::Apps) => Some(Island::Pill),
+        What::Start => Some(st.start_island),
         _ => panel_owner(w),
     }
 }
@@ -1004,9 +1006,17 @@ mod tests {
         let mut st = State::new(Default::default(), look);
         for floating in [false, true, false] {
             st.cfg.bar.floating_panels = floating;
-            for what in [What::Start, What::Home, What::Clips, What::Code, What::Shot, What::Update] {
+            for what in [What::Home, What::Clips, What::Code, What::Shot, What::Update] {
                 assert_eq!(grows_from(&st, &what), (!floating).then_some(Island::Pill));
             }
+            // Start comes out of the apps, or the pill when that was clicked.
+            assert_eq!(grows_from(&st, &What::Start), (!floating).then_some(Island::Apps));
+            st.start_island = Island::Pill;
+            assert_eq!(grows_from(&st, &What::Start), (!floating).then_some(Island::Pill));
+            st.start_island = Island::Apps;
+            st.cfg.bar.order.retain(|i| *i != Island::Apps);
+            assert_eq!(grows_from(&st, &What::Start), (!floating).then_some(Island::Pill), "no apps island: the pill");
+            st.cfg.bar.order.push(Island::Apps);
             assert_eq!(grows_from(&st, &What::Quick(Quick::Main)), (!floating).then_some(Island::Status));
             assert_eq!(grows_from(&st, &What::Widget(Island::Github)), None);
         }

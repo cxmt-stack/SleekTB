@@ -1913,6 +1913,9 @@ impl App {
         if what != What::Home {
             self.st.home_island = Island::Pill;
         }
+        if what != What::Start {
+            self.st.start_island = Island::Apps;
+        }
         self.st.settings_shown = matches!(what, What::Settings(_));
         if let What::Settings(p) = what {
             self.st.kept_settings = Some(p);
@@ -1933,6 +1936,7 @@ impl App {
             What::Widget(i) => *i,
             What::Weather | What::Quick(_) => Island::Status,
             What::Start if self.st.cfg.bar.floating_panels => Island::Apps,
+            What::Start => crate::overlay::owner(&self.st, &what).unwrap_or(Island::Pill),
             What::Windows(_) => Island::Apps,
             What::Home => self.st.home_island,
             _ => Island::Pill,
@@ -2056,6 +2060,7 @@ impl App {
         self.shown.tip = None;
         let Some(p) = self.shown.panel.take() else { return };
         self.st.home_island = Island::Pill;
+        self.st.start_island = Island::Apps;
         self.st.settings_shown = false;
         if p.what == What::Switcher {
             self.clear_switch();

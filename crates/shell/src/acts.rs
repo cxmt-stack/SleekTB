@@ -71,6 +71,14 @@ impl App {
                         }
                         self.st.home_island = i;
                     }
+                    if w == What::Start {
+                        // Start grows out of the apps, unless the pill was clicked.
+                        let i = if at.slot == Slot::Bar(Island::Pill) { Island::Pill } else { Island::Apps };
+                        if self.st.start_island != i && self.panel() == Some(&What::Start) {
+                            self.close(false);
+                        }
+                        self.st.start_island = i;
+                    }
                     let from = (self.st.cfg.bar.floating_panels && panel_owner(&w).is_some() || matches!(w, What::Widget(smooth_core::config::Island::Apps))).then_some(at.from);
                     self.open(w, Some(at.monitor), from)
                 }

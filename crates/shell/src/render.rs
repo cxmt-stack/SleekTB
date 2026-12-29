@@ -242,7 +242,10 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             st.drafts.insert(Field::Calc, TextBox::new("249×15%"));
             What::Home
         }
-        "start" => {
+        "start" | "bar-start" => {
+            if name == "bar-start" {
+                std::env::set_var("SMOOTH_RENDER_GROWN", "1");
+            }
             st.cfg.search.recent_apps = ["MSEdge", "Microsoft.WindowsTerminal_8wekyb3d8bbwe!App", "Gone.App", "Microsoft.Paint_8wekyb3d8bbwe!App"].map(String::from).to_vec();
             What::Start
         }
@@ -602,7 +605,10 @@ pub fn view(p: &mut Painter, st: &State, ctx: Ctx, w: &What, r: Rect) -> Out {
 fn paint(gfx: &Rc<Gfx>, st: &State, list: &[What], scale: f32) -> Result<(u32, u32, Vec<u8>)> {
     let sh = &gfx.shared;
     let mut ctx = Ctx { apps: 10, monitor: 1, w: 1920.0, h: 1080.0 };
+    // `bar-start`: Start as it grows out of its island, on the whole screen.
+    let grown = std::env::var("SMOOTH_RENDER_GROWN").is_ok().then(|| (crate::overlay::owner(st, &What::Start).unwrap_or(Island::Pill), views::size(st, sh, ctx, &What::Start)));
     let (w, h) = match list.first() {
+        _ if grown.is_some() => (1920.0, 1080.0),
         None => (1920.0, 130.0),
         Some(x) => {
             let s = views::size(st, sh, ctx, x);
@@ -616,6 +622,13 @@ fn paint(gfx: &Rc<Gfx>, st: &State, list: &[What], scale: f32) -> Result<(u32, u
             None => p.fill_gradient(p.area(), 0.0, &[(0.0, rgb(0x3a4a7a)), (1.0, rgb(0xb0688c))], true),
         }
         match list.first() {
+            _ if grown.is_some() => {
+                for (i, r) in layout::islands(st, sh, &mut ctx, grown) {
+                    let what = if Some(i) == grown.map(|g| g.0) { What::Start } else { What::Island(i) };
+                    glass(p, st, r, views::radius(st, &what, r.h));
+                    view(p, st, ctx, &what, r);
+                }
+            }
             None => {
                 let all = layout::islands(st, sh, &mut ctx, None);
                 for (i, r) in all {

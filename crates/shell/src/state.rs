@@ -492,6 +492,8 @@ pub struct State {
 
     /// The island Home grows out of: the clock when it was clicked there, else the pill.
     pub home_island: smooth_core::config::Island,
+    /// The island Start grows out of: the apps, for the Start button and the Windows key, or the pill.
+    pub start_island: smooth_core::config::Island,
     /// Settings that are in use: they keep an icon among the apps until they are closed with ✕ or Esc.
     pub kept_settings: Option<Page>,
     /// Settings are open right now.
@@ -610,6 +612,7 @@ impl State {
             volume_until: None,
             tray: vec![],
             home_island: smooth_core::config::Island::Pill,
+            start_island: smooth_core::config::Island::Apps,
             kept_settings: None,
             settings_shown: false,
             weather: None,

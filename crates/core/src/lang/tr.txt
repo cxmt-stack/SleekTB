@@ -720,3 +720,5 @@ The original, which this edition builds on = Bu sürümün üzerine kurulduğu o
 Preview Alt+Tab = Alt+Tab önizlemesi
 Open a window or two first = Önce bir iki pencere açın
 Your open windows, the way Alt+Tab shows them; Settings come back after = Açık pencereleriniz, Alt+Tab'ın gösterdiği gibi; ardından Ayarlar geri gelir
+Peek at windows = Pencerelere göz at
+Pointing at the picture of a window shows it where it is, the others turn to glass = Bir pencerenin resmine gelince pencere yerinde görünür, diğerleri cama döner

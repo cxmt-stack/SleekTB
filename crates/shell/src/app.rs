@@ -39,6 +39,8 @@ pub enum Tick {
     Minute,
     /// The next step of the Alt+Tab preview.
     Preview,
+    /// Pointing at the picture of a window long enough to show it.
+    Peek,
     /// The next line of the lyrics starts.
     Lyrics,
     /// Time to look at the inboxes again.
@@ -262,6 +264,9 @@ pub struct App {
     seen_windows: bool,
     /// Steps left in the Alt+Tab preview.
     pub previewing: u8,
+    /// The window to peek at, and ours that stays above it; and whether the peek is showing.
+    pub peek_want: Option<(isize, isize)>,
+    pub peeking: bool,
     quit: bool,
 }
 
@@ -379,6 +384,8 @@ impl App {
             pins_were: vec![],
             seen_windows: false,
             previewing: 0,
+            peek_want: None,
+            peeking: false,
             quit: false,
         };
         a.tidy();
@@ -709,6 +716,12 @@ impl App {
             Tick::Hop => self.hop(),
             Tick::Switcher => self.open_switcher(),
             Tick::Preview => self.preview_step(),
+            Tick::Peek => {
+                if let Some((w, keep)) = self.peek_want {
+                    os::wins::peek(Some(w), keep);
+                    self.peeking = true;
+                }
+            }
             Tick::Apps => {
                 self.apps_at = None;
                 self.refresh_apps();
@@ -1591,6 +1604,23 @@ impl App {
         let s = &self.st.cfg.search;
         jobs::recent(&self.link, s.recent_cleared, s.recent_hidden.clone());
     }
+    /// Peek at this window soon, at once if already peeking at another; or stop at once.
+    pub fn want_peek(&mut self, p: Option<(isize, isize)>) {
+        if p.map(|p| p.0) == self.peek_want.map(|p| p.0) {
+            return;
+        }
+        self.peek_want = p;
+        match p {
+            Some((w, keep)) if self.peeking => os::wins::peek(Some(w), keep),
+            Some(_) => self.after(Tick::Peek, 300),
+            None => {
+                self.cancel(Tick::Peek);
+                if std::mem::take(&mut self.peeking) {
+                    os::wins::peek(None, 0);
+                }
+            }
+        }
+    }
     pub fn want_lyrics(&mut self) {
         let Some(t) = &self.st.track else { return };
         if !self.st.cfg.home.lyrics || t.title.is_empty() {
@@ -2064,6 +2094,7 @@ impl App {
         self.clear_tray_menu();
         self.close_menu();
         self.shown.tip = None;
+        self.want_peek(None);
         let Some(p) = self.shown.panel.take() else { return };
         self.st.home_island = Island::Pill;
         self.st.start_island = Island::Apps;
@@ -2580,6 +2611,9 @@ impl App {
         self.save();
         audio::stop_listening();
         os::shellmenu::unhook();
+        if self.peeking {
+            os::wins::peek(None, 0);
+        }
         if self.st.cfg.look.pointers {
             os::cursor::restore();
         }

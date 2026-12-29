@@ -217,6 +217,8 @@ pub struct Look {
     pub desktop_menu: bool,
     /// How round the bar and its panels are: 0 a box with soft corners, 1 the pill.
     pub roundness: f32,
+    /// Pointing at the picture of a window shows that window where it is, as Windows does.
+    pub peek: bool,
 }
 impl Look {
     /// The corners of a box at the least.
@@ -419,6 +421,7 @@ impl Default for Look {
             pointers: false,
             desktop_menu: false,
             roundness: 1.0,
+            peek: true,
         }
     }
 }

@@ -771,6 +771,21 @@ pub fn toggle_desktop() -> bool {
     true
 }
 
+/// Peek at a window as the taskbar of Windows does: it shows where it is, the others turn to glass, and `keep`
+/// stays above it all. `None` ends it. Not in the documentation; if Windows does not have it, nothing happens.
+pub fn peek(h: Option<isize>, keep: isize) {
+    type Live = unsafe extern "system" fn(BOOL, HWND, HWND, u32, usize) -> HRESULT;
+    unsafe {
+        let Ok(dwm) = windows::Win32::System::LibraryLoader::GetModuleHandleW(w!("dwmapi.dll")) else { return };
+        let Some(f) = windows::Win32::System::LibraryLoader::GetProcAddress(dwm, PCSTR(113 as _)) else { return };
+        let f = std::mem::transmute::<unsafe extern "system" fn() -> isize, Live>(f);
+        let _ = match h {
+            Some(h) => f(true.into(), hwnd(h), hwnd(keep), 1, 0),
+            None => f(false.into(), HWND::default(), HWND::default(), 1, 0),
+        };
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

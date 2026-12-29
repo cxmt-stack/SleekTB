@@ -720,3 +720,5 @@ The original, which this edition builds on = 此版本所根據的原版
 Preview Alt+Tab = 預覽 Alt+Tab
 Open a window or two first = 請先開啟一兩個視窗
 Your open windows, the way Alt+Tab shows them; Settings come back after = 以 Alt+Tab 的方式顯示你開啟的視窗，之後回到設定
+Peek at windows = 視窗預覽
+Pointing at the picture of a window shows it where it is, the others turn to glass = 指向視窗的圖片時會在原位顯示該視窗，其他視窗變為玻璃

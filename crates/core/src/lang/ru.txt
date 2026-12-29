@@ -717,3 +717,5 @@ The original, which this edition builds on = Оригинал, на которо
 Preview Alt+Tab = Предпросмотр Alt+Tab
 Open a window or two first = Сначала откройте одно-два окна
 Your open windows, the way Alt+Tab shows them; Settings come back after = Ваши открытые окна так, как их покажет Alt+Tab; затем настройки вернутся
+Peek at windows = Просмотр окон
+Pointing at the picture of a window shows it where it is, the others turn to glass = При наведении на изображение окна оно показывается на своём месте, остальные становятся стеклом

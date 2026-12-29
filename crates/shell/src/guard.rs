@@ -45,6 +45,8 @@ pub fn watch(pid: u32) {
     if !running() {
         taskbar::restore();
         smooth_platform::cursor::restore();
+        // A peek it left behind would keep the other windows as glass.
+        smooth_platform::wins::peek(None, 0);
     }
     let second = Duration::from_secs(1);
     std::thread::sleep(second * 2);

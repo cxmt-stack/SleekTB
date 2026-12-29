@@ -276,6 +276,12 @@ impl App {
         }
         let spot = hit.and_then(|(_, s, p)| self.screens[n].spot(s, p?)).map(|(s, _)| s.clone());
         win::text_cursor(spot.as_ref().is_some_and(|s| s.role == Role::Field));
+        // On the picture of a window above its app, or its close button: that window, where it is.
+        let peek = match (self.panel(), hit, spot.as_ref().map(|s| &s.act)) {
+            (Some(What::Windows(_)), Some((_, Slot::Pop, _)), Some(Act::Window(w) | Act::CloseWindow(w))) if self.st.cfg.look.peek => Some((*w, self.screens[n].show)),
+            _ => None,
+        };
+        self.want_peek(peek);
         // Pointing chooses in the switcher only after the cursor has moved.
         if let (Some(What::Switcher), Some(Act::Window(w))) = (self.panel(), spot.as_ref().map(|s| &s.act)) {
             if self.switch_cursor.is_none() {

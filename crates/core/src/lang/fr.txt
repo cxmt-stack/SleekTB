@@ -718,3 +718,5 @@ The original, which this edition builds on = L'original sur lequel cette éditio
 Preview Alt+Tab = Aperçu d'Alt+Tab
 Open a window or two first = Ouvrez d'abord une fenêtre ou deux
 Your open windows, the way Alt+Tab shows them; Settings come back after = Vos fenêtres ouvertes, comme Alt+Tab les montre ; les paramètres reviennent ensuite
+Peek at windows = Aperçu des fenêtres
+Pointing at the picture of a window shows it where it is, the others turn to glass = Pointer l'image d'une fenêtre la montre à sa place, les autres deviennent du verre

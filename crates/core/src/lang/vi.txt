@@ -721,3 +721,5 @@ The original, which this edition builds on = Bản gốc mà phiên bản này d
 Preview Alt+Tab = Xem trước Alt+Tab
 Open a window or two first = Hãy mở một hai cửa sổ trước
 Your open windows, the way Alt+Tab shows them; Settings come back after = Các cửa sổ đang mở, theo cách Alt+Tab hiển thị; sau đó Cài đặt trở lại
+Peek at windows = Xem nhanh cửa sổ
+Pointing at the picture of a window shows it where it is, the others turn to glass = Trỏ vào ảnh của cửa sổ sẽ hiện nó ở đúng chỗ, các cửa sổ khác thành kính

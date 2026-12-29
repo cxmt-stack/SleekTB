@@ -718,3 +718,5 @@ The original, which this edition builds on = Az eredeti, amelyre ez a kiadás é
 Preview Alt+Tab = Alt+Tab előnézet
 Open a window or two first = Előbb nyiss meg egy-két ablakot
 Your open windows, the way Alt+Tab shows them; Settings come back after = A nyitott ablakaid úgy, ahogy az Alt+Tab mutatja; utána visszajön a Beállítások
+Peek at windows = Ablakok előnézete
+Pointing at the picture of a window shows it where it is, the others turn to glass = Egy ablak képére mutatva az ablak a helyén látszik, a többi üveggé válik

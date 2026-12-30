@@ -1,7 +1,39 @@
 # Changes
 
-What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
-those who use Smooth: what they will notice, in plain words.
+What is under a version here becomes the text of its release. So it is written for those who use SleekTB: what they will notice,
+in plain words.
+
+## 0.7.1
+
+The first version of SleekTB, Comet's edition of [Smooth](https://github.com/fursonek/smooth) by fursonek. Everything Smooth 0.6.0
+does is here, and this on top.
+
+### New
+
+- Start and search open out of the apps island with the Start button and the Windows key. The pill in the middle opens them too.
+- Start shows the apps you opened last. Clear empties that list or the recent files, and a right click takes one item off.
+- A red number on apps, on the bar and in Start, counts their notifications since you last used them.
+- Point at the picture of a window above its app to peek at it, as on the Windows taskbar.
+- Win+Shift+T copies the text in any part of the screen, read by Windows on your PC. Screenshots have Copy text too.
+- A full-size player with synced lyrics from lrclib.net. The lines glide as the song plays, and long lines wrap.
+- A Discord call panel: mute, deafen, hang up, and Discord's microphone and speakers, with a setup guide in the settings.
+- Notes, a calculator and email in the home panel. A click on the clock opens it.
+- Window tiling (Ctrl+Alt+G), nine workspaces (Win+Alt+1–9) that can be emptied again, and everything from last time with Win+Alt+0.
+- Six Alt+Tab styles, with a preview in the settings.
+- A roundness slider, from the pill to a box with soft corners.
+- Glow dials, white pointers, the desktop's right-click menu in glass, a downloads ring and a pill for calls.
+
+### Better
+
+- Show desktop takes down games and full-screen apps too, and brings them back on the next press.
+- Start with Windows runs the moment you sign in, so the Windows taskbar is barely seen.
+- The pill can be dragged along the bar like the other islands, and so can the settings window.
+- While the settings are in use they keep an icon after your apps.
+- Nothing updates by itself any more: new versions are on GitHub when you want them.
+
+## Before SleekTB
+
+What follows are the versions of Smooth that SleekTB is built on.
 
 ## 0.6.0
 

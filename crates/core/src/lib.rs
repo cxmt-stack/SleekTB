@@ -43,4 +43,4 @@ pub const AUTHOR: &str = "Comet";
 /// On Discord.
 pub const HANDLE: &str = "@cxmt";
 /// Where it is published.
-pub const HOME_PAGE: &str = "https://github.com/cxmt-stack/smooth-plus";
+pub const HOME_PAGE: &str = "https://github.com/cxmt-stack/SleekTB";

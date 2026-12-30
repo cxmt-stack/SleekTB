@@ -1,7 +1,7 @@
 # Changing Smooth
 
 Start with [docs/DESIGN.md](docs/DESIGN.md); it is short and says which rules must hold.
-Questions about the code are welcome in `#development` on [Discord](https://discord.gg/ypYdthMUR6); bugs and changes belong here on GitHub.
+Questions, bugs and changes are welcome as issues and pull requests here on GitHub, or ask Comet on Discord (@cxmt).
 
 ## Building
 

@@ -59,7 +59,9 @@ Rust, drawn by the compositor that Windows itself uses. No browser engine, no ba
 
 **Starting and staying**
 - *Start with Windows* uses a task that runs the moment you sign in, so the Windows taskbar is barely seen.
-- **No automatic updates.** Nothing can replace your copy by itself. New versions are here on GitHub when you want them.
+- **Updates from this repository only.** *Settings → About → Check for updates* looks here, and *Install* puts the new
+  version in place within a second or two. *Update automatically* does that by itself a few times a day; it is off until you
+  switch it on, and never updates during a game.
 
 ![Start, with recent apps and badges](docs/images/start.png)
 
@@ -79,6 +81,9 @@ here on GitHub from this code, with a checksum and a proof of where it was built
 `--quit` ends it and `--uninstall` removes it, with everything it added elsewhere. Settings, notes and the rest live in
 `%LOCALAPPDATA%\Smooth` (the folder keeps the original name, so that nothing is lost). Needs Windows 11 on x64.
 
+**Updates** are checked before they go in: the file must come from this repository's releases, match the checksum GitHub
+keeps, and start as SleekTB of the new version. If it does not start, the old one takes its place again.
+
 **Your taskbar always comes back.** What the taskbar was like is written down before it is hidden, and a tiny second process puts
 it back if SleekTB quits, crashes or is killed. No system file is touched and no administrator rights are needed. If all else
 fails: `SleekTB.exe --restore`.
@@ -88,10 +93,11 @@ program is then in `target\release`.
 
 ## Privacy
 
-There is no telemetry and no account, and SleekTB never looks for updates. It talks to the network only for what you switch on:
+There is no telemetry and no account. SleekTB talks to the network only for what you ask for or switch on:
 
 | | |
 |---|---|
+| New versions | when you press *Check for updates*, or a few times a day with *Update automatically*, to [GitHub](https://github.com/cxmt-stack/SleekTB/releases) |
 | Weather | what you type to find your town, then its coordinates, to [Open-Meteo](https://open-meteo.com) |
 | Lyrics | the title, artist and length of the song, to [lrclib.net](https://lrclib.net) |
 | Email | your mail server, over an encrypted connection |

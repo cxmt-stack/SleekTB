@@ -189,7 +189,8 @@ pub struct General {
     pub clock: Clock,
     pub week_starts_monday: bool,
     pub welcomed: bool,
-    /// Ask GitHub for new versions.
+    /// Update automatically: look for new versions a few times a day, and install them. Off unless chosen; a
+    /// version is only ever taken from SleekTB's own releases.
     pub updates: bool,
 }
 
@@ -402,7 +403,7 @@ impl Default for General {
             clock: Clock::Auto,
             week_starts_monday: true,
             welcomed: false,
-            updates: true,
+            updates: false,
         }
     }
 }

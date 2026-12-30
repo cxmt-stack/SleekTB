@@ -2442,6 +2442,11 @@ impl App {
         self.dirty |= topic::UPDATE;
         // Told once for each version, and not while somebody wants quiet. A later look tells it then.
         let Some(v) = self.st.update.newer().map(|r| r.version) else { return };
+        // Updating by itself was chosen: it goes in at once, but never in the middle of a game.
+        if self.st.cfg.general.updates && !self.game {
+            let at = self.keyboard();
+            return self.act(Act::Update, at);
+        }
         let looking = asked || matches!(self.panel(), Some(What::Update));
         if (looking || !self.quiet() && !self.game) && self.memory.tell(v) {
             let _ = store::save(&crate::update::memory_file(), &self.memory);

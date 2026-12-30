@@ -29,7 +29,8 @@ does is here, and this on top.
 - Start with Windows runs the moment you sign in, so the Windows taskbar is barely seen.
 - The pill can be dragged along the bar like the other islands, and so can the settings window.
 - While the settings are in use they keep an icon after your apps.
-- Nothing updates by itself any more: new versions are on GitHub when you want them.
+- Updates come only from SleekTB's own releases: Check for updates and Install in Settings → About, and Update automatically,
+  which is off until you switch it on.
 
 ## Before SleekTB
 

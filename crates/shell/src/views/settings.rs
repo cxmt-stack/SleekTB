@@ -4,6 +4,7 @@ use super::welcome::mark;
 use crate::state::*;
 use crate::ui::*;
 use smooth_core::config::*;
+use smooth_core::date::minutes;
 use smooth_core::i18n::{plural, tr};
 use smooth_core::release::Version;
 use smooth_core::usage::seats;
@@ -563,13 +564,28 @@ fn rows(l: &mut List, p: Page) {
             l.note(tr("Login codes are forgotten when SleekTB closes, unless you pin one. Notifications are only read while the home panel, the pill or login codes need them."));
             l.toggle(tr("Remember what I copy"), tr("Passwords from password managers are always skipped"), cfg.feeds.clipboard, |c| c.feeds.clipboard ^= true);
             l.section(tr("What goes online"));
-            l.note(tr("Nothing looks for new versions. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser."));
+            l.note(tr("New versions are looked for on SleekTB's GitHub only when you ask, or a few times a day if it updates by itself. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser."));
             l.button(tr("Your data"), "", tr("Open folder"), Act::Url(smooth_platform::util::data_dir().to_string_lossy().into_owned()));
         }
         Page::About => {
             l.section(smooth_core::NAME);
             let title = format!("{} {}", tr("Version"), Version::own());
-            l.button(&title, tr("Updates are off: nothing can replace this version by itself"), tr("Open"), Act::Url(format!("{}/releases", smooth_core::HOME_PAGE)));
+            let u = &st.update;
+            let last = || u.looked.map_or(String::new(), |t| tr("looked at {}").replace("{}", &st.clock(minutes(t))));
+            match (&u.stage, u.newer()) {
+                (Stage::Fetching(f), _) => drop(l.row(&title, &format!("{} {}", tr("Installing the new version"), smooth_core::i18n::percent((*f * 100.0).round() as u32)), 0.0)),
+                (Stage::Ready, _) => drop(l.row(&title, tr("Installing the new version"), 0.0)),
+                (Stage::Failed(e), Some(_)) => l.button(&title, e, tr("Try again"), Act::Update),
+                (_, Some(r)) => l.button(&title, &tr("SleekTB {} is here").replace("{}", &r.version.to_string()), tr("Install"), Act::Update),
+                (Stage::Looking, _) => drop(l.row(&title, tr("Looking for a new version…"), 0.0)),
+                (Stage::Failed(e), _) => l.button(&title, e, tr("Check again"), Act::LookForUpdate),
+                (Stage::Rest, None) if u.looked.is_some() => l.button(&title, &format!("{} · {}", tr("This is the newest version"), last()), tr("Check again"), Act::LookForUpdate),
+                (Stage::Rest, None) => l.button(&title, tr("From SleekTB's releases on GitHub"), tr("Check for updates"), Act::LookForUpdate),
+            }
+            if let Some(r) = u.newer() {
+                l.button(tr("What is new"), "", tr("Open"), Act::Url(r.page.clone()));
+            }
+            l.toggle(tr("Update automatically"), tr("Looks a few times a day and installs new versions by itself, never during a game"), cfg.general.updates, |c| c.general.updates ^= true);
             l.button(&tr("Made by {}").replace("{}", smooth_core::AUTHOR), "github.com/cxmt-stack", "GitHub", Act::Url(smooth_core::HOME_PAGE.into()));
             l.button("Discord", smooth_core::HANDLE, tr("Copy"), Act::Copy(smooth_core::HANDLE.trim_start_matches('@').into()));
             l.button(tr("Based on Smooth by fursonek"), tr("The original, which this edition builds on"), tr("Open"), Act::Url("https://github.com/fursonek/smooth".into()));

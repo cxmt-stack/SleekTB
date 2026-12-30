@@ -53,14 +53,9 @@ fn gh(args: &[&str]) -> Option<Vec<u8>> {
     out.status.success().then_some(out.stdout)
 }
 
-/// Smooth Plus never looks for new versions: one from anywhere else could take away what was added here.
-/// The answer is always that there is nothing, and nothing goes online.
+/// Ask SleekTB's own releases on GitHub for the newest version. Nothing from anywhere else is ever taken:
+/// `release::read` refuses a file that is not of this repository.
 pub fn look(link: &Link) {
-    link.send(Msg::Release(Answer::Nothing));
-}
-/// How the original looked, kept so that the code still builds and tests as it did.
-#[allow(dead_code)]
-fn look_online(link: &Link) {
     let link = link.clone();
     thread("update", move || {
         let path = format!("repos/{REPO}/releases/latest");

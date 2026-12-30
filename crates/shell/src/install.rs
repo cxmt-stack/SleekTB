@@ -33,6 +33,8 @@ fn wrong(m: impl std::fmt::Display) -> Error {
 
 /// The task that starts Smooth the moment the user signs in, in Task Scheduler.
 const TASK: &str = "Smooth";
+/// The name of the program file.
+const FILE: &str = "SleekTB.exe";
 
 fn schtasks(args: &[&str]) -> bool {
     Command::new("schtasks.exe").args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW.0).status().is_ok_and(|s| s.success())
@@ -79,8 +81,23 @@ fn make_task(exe: &Path) -> bool {
     ok
 }
 
+/// The program the sign-in task starts, if there is a task.
+fn task_target() -> Option<PathBuf> {
+    let out = Command::new("schtasks.exe").args(["/Query", "/TN", TASK, "/XML"]).stdin(Stdio::null()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW.0).output().ok()?;
+    command_of(&String::from_utf8_lossy(&out.stdout))
+}
+/// The program in the description of a task.
+fn command_of(x: &str) -> Option<PathBuf> {
+    let (a, b) = (x.find("<Command>")? + "<Command>".len(), x.find("</Command>")?);
+    Some(PathBuf::from(x.get(a..b)?.trim().replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&amp;", "&")))
+}
 /// Who started with Windows the old way now starts as early as the task allows; it points at this copy.
+/// A task whose program is gone, renamed or moved, starts this copy from now on.
 pub fn upgrade_autostart() {
+    if task_target().is_some_and(|t| !t.exists()) {
+        make_task(&exe());
+        return;
+    }
     let approved = !util::reg_bytes(HKEY_CURRENT_USER, APPROVED, APP).is_some_and(|b| b.first().is_some_and(|b| b & 1 != 0));
     if approved && util::reg_text(HKEY_CURRENT_USER, RUN, APP).is_some() && !task_there() {
         let _ = set_autostart(true);
@@ -135,7 +152,7 @@ fn stop(file: &Path) -> Done {
 pub fn install() -> Done {
     // Shortcuts are written by a COM object.
     unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()? };
-    let (from, to) = (exe(), home().join("smooth.exe"));
+    let (from, to) = (exe(), home().join(FILE));
     if from != to {
         stop(&to)?;
         std::fs::create_dir_all(home()).map_err(wrong)?;
@@ -172,7 +189,7 @@ pub fn install() -> Done {
 
 /// After an update: *Installed apps* in Windows should show the version that is there now.
 pub fn refresh() {
-    let to = home().join("smooth.exe");
+    let to = home().join(FILE);
     if exe() != to || util::reg_text(HKEY_CURRENT_USER, REMOVE, "DisplayVersion").is_none() {
         return;
     }
@@ -187,7 +204,7 @@ pub fn uninstall() -> Done {
     if ask(tr("Remove SleekTB from this computer?"), MB_YESNO | MB_ICONQUESTION) != IDYES {
         return Ok(());
     }
-    let to = home().join("smooth.exe");
+    let to = home().join(FILE);
     call(Call::Quit);
     std::thread::sleep(Duration::from_millis(1500));
     taskbar::restore();
@@ -392,5 +409,7 @@ mod task_tests {
         assert!(x.contains(r"<UserId>PC\ada &amp; co</UserId>"));
         assert!(x.contains(r"<Command>C:\Users\ada\Smooth &lt;1&gt;\smooth.exe</Command>"));
         assert!(x.contains("<LogonTrigger>") && !x.contains("<Delay>"));
+        assert_eq!(command_of(&x), Some(PathBuf::from(r"C:\Users\ada\Smooth <1>\smooth.exe")), "read back as written");
+        assert_eq!(command_of("<Task></Task>"), None);
     }
 }

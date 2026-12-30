@@ -725,3 +725,5 @@ Peek at windows = Xem nhanh cửa sổ
 Pointing at the picture of a window shows it where it is, the others turn to glass = Trỏ vào ảnh của cửa sổ sẽ hiện nó ở đúng chỗ, các cửa sổ khác thành kính
 Empty this workspace = Làm trống không gian làm việc này
 Its apps stay installed and open; only the set is forgotten = Ứng dụng vẫn được cài và mở; chỉ bộ ứng dụng bị quên
+Notification badges = Huy hiệu thông báo
+A red number on an app for its notifications since you last used it = Số màu đỏ trên ứng dụng cho các thông báo kể từ lần dùng gần nhất

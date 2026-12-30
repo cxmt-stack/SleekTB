@@ -721,3 +721,5 @@ Peek at windows = Sbircia le finestre
 Pointing at the picture of a window shows it where it is, the others turn to glass = Puntare l'immagine di una finestra la mostra al suo posto, le altre diventano vetro
 Empty this workspace = Svuota questo spazio di lavoro
 Its apps stay installed and open; only the set is forgotten = Le app restano installate e aperte; si dimentica solo l'insieme
+Notification badges = Badge di notifica
+A red number on an app for its notifications since you last used it = Un numero rosso su un'app per le notifiche arrivate dall'ultimo utilizzo

@@ -722,3 +722,5 @@ Peek at windows = Nahlédnout na okna
 Pointing at the picture of a window shows it where it is, the others turn to glass = Ukázání na obrázek okna ho zobrazí na jeho místě, ostatní zprůhlední
 Empty this workspace = Vyprázdnit tento pracovní prostor
 Its apps stay installed and open; only the set is forgotten = Aplikace zůstanou nainstalované a otevřené; zapomene se jen sada
+Notification badges = Odznaky oznámení
+A red number on an app for its notifications since you last used it = Červené číslo na aplikaci za oznámení od posledního použití

@@ -724,3 +724,5 @@ Peek at windows = ウィンドウをのぞき見
 Pointing at the picture of a window shows it where it is, the others turn to glass = ウィンドウの画像にポインターを合わせると、その場所に表示され、ほかはガラスになります
 Empty this workspace = このワークスペースを空にする
 Its apps stay installed and open; only the set is forgotten = アプリはインストールされたまま開いたままです。セットだけを忘れます
+Notification badges = 通知バッジ
+A red number on an app for its notifications since you last used it = 前回使ってから届いた通知の数をアプリに赤い数字で表示します

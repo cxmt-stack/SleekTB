@@ -722,3 +722,5 @@ Peek at windows = Fenster-Vorschau
 Pointing at the picture of a window shows it where it is, the others turn to glass = Zeigt beim Zeigen auf das Bild eines Fensters dieses an seinem Platz, die anderen werden zu Glas
 Empty this workspace = Diesen Arbeitsbereich leeren
 Its apps stay installed and open; only the set is forgotten = Die Apps bleiben installiert und offen; nur die Zusammenstellung wird vergessen
+Notification badges = Benachrichtigungs-Badges
+A red number on an app for its notifications since you last used it = Eine rote Zahl auf einer App für ihre Benachrichtigungen seit der letzten Nutzung

@@ -723,3 +723,5 @@ Peek at windows = 창 엿보기
 Pointing at the picture of a window shows it where it is, the others turn to glass = 창 그림을 가리키면 그 창이 제자리에 보이고 나머지는 유리처럼 바뀝니다
 Empty this workspace = 이 작업 공간 비우기
 Its apps stay installed and open; only the set is forgotten = 앱은 설치된 채 열려 있고, 묶음만 잊혀집니다
+Notification badges = 알림 배지
+A red number on an app for its notifications since you last used it = 마지막으로 사용한 뒤 온 알림 수를 앱에 빨간 숫자로 표시합니다

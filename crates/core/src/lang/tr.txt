@@ -724,3 +724,5 @@ Peek at windows = Pencerelere göz at
 Pointing at the picture of a window shows it where it is, the others turn to glass = Bir pencerenin resmine gelince pencere yerinde görünür, diğerleri cama döner
 Empty this workspace = Bu çalışma alanını boşalt
 Its apps stay installed and open; only the set is forgotten = Uygulamalar yüklü ve açık kalır; yalnızca küme unutulur
+Notification badges = Bildirim rozetleri
+A red number on an app for its notifications since you last used it = Son kullanımınızdan bu yana gelen bildirimleri için uygulamada kırmızı sayı

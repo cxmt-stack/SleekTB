@@ -519,6 +519,13 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
                 None => Drawn::Letter(name),
             };
             ui.out.sprites.push(Sprite { key: t.id.clone(), r: icon, draw, magnify: true });
+            let count = st.badge(t);
+            if count > 0 {
+                let d = if count > 9 { 19.0 } else { 16.0 };
+                let w = if count > 9 { 22.0 } else { d };
+                let b = rect(icon.right() - w + 6.0, icon.y - 5.0, w, d);
+                ui.out.sprites.push(Sprite { key: format!("badge:{}", t.id), r: b, draw: Drawn::Badge(count), magnify: true });
+            }
             if !t.windows.is_empty() {
                 let w = if on {
                     16.0

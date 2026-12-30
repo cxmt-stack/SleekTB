@@ -724,3 +724,5 @@ Peek at windows = 視窗預覽
 Pointing at the picture of a window shows it where it is, the others turn to glass = 指向視窗的圖片時會在原位顯示該視窗，其他視窗變為玻璃
 Empty this workspace = 清空此工作區
 Its apps stay installed and open; only the set is forgotten = 應用程式仍已安裝並保持開啟，只是忘記這組應用程式
+Notification badges = 通知徽章
+A red number on an app for its notifications since you last used it = 在應用程式上以紅色數字顯示自上次使用以來的通知

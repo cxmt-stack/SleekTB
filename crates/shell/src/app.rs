@@ -1011,6 +1011,13 @@ impl App {
         }
         if self.st.active != h {
             self.screen_time();
+            // What came while it was in front was seen, and so is everything until now for the one coming.
+            let now = util::now();
+            for w in [self.st.active, h] {
+                if let Some(id) = self.st.owner.get(&w).cloned() {
+                    self.st.seen.insert(id, now);
+                }
+            }
             self.st.active = h;
             self.st.attention.remove(&h);
             self.dirty |= topic::APPS;
@@ -2186,7 +2193,8 @@ impl App {
                 }
             }
         }
-        self.dirty |= topic::NOTES;
+        // The red numbers on the apps too.
+        self.dirty |= topic::NOTES | topic::APPS;
     }
     pub fn quiet(&self) -> bool {
         self.st.cfg.alerts.do_not_disturb || self.st.timer.as_ref().is_some_and(|t| t.focus && t.paused.is_none())

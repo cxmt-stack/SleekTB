@@ -88,6 +88,12 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
     let island = |s: &str| Island::ALL.iter().copied().find(|i| format!("{i:?}").to_lowercase() == s);
     Some(vec![match name {
         "bar" => return Some(vec![]),
+        "bar-badges" => {
+            // Three from Paint, twelve from Notes, while Explorer is in front.
+            let note = |aumid: &str, i: u32| os::notify::Note { id: i, app: String::new(), aumid: aumid.into(), title: "Hi".into(), body: String::new(), at: 1_000 + i as i64, face: None, link: None };
+            st.notes = (0..3).map(|i| note("Microsoft.Paint_8wekyb3d8bbwe!App", i)).chain((3..15).map(|i| note("Notes", i))).collect();
+            return Some(vec![]);
+        }
         "settings-spaces-kept" => {
             st.cfg.spaces.list[0].apps = vec!["MSEdge".into(), "Microsoft.WindowsTerminal_8wekyb3d8bbwe!App".into()];
             What::Settings(Page::Spaces)

@@ -219,6 +219,8 @@ pub struct Look {
     pub roundness: f32,
     /// Pointing at the picture of a window shows that window where it is, as Windows does.
     pub peek: bool,
+    /// A red number on an app for the notifications it sent since it was last used.
+    pub badges: bool,
 }
 impl Look {
     /// The corners of a box at the least.
@@ -422,6 +424,7 @@ impl Default for Look {
             desktop_menu: false,
             roundness: 1.0,
             peek: true,
+            badges: true,
         }
     }
 }

@@ -725,3 +725,5 @@ Peek at windows = Espiar janelas
 Pointing at the picture of a window shows it where it is, the others turn to glass = Apontar para a imagem de uma janela mostra-a no lugar, as outras viram vidro
 Empty this workspace = Esvaziar este espaço de trabalho
 Its apps stay installed and open; only the set is forgotten = Os apps continuam instalados e abertos; só o conjunto é esquecido
+Notification badges = Selos de notificação
+A red number on an app for its notifications since you last used it = Um número vermelho num app pelas notificações desde a última vez que você o usou

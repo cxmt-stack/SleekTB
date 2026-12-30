@@ -722,3 +722,5 @@ Peek at windows = Ablakok előnézete
 Pointing at the picture of a window shows it where it is, the others turn to glass = Egy ablak képére mutatva az ablak a helyén látszik, a többi üveggé válik
 Empty this workspace = Munkaterület kiürítése
 Its apps stay installed and open; only the set is forgotten = Az alkalmazások telepítve és nyitva maradnak; csak az összeállítás törlődik
+Notification badges = Értesítési jelvények
+A red number on an app for its notifications since you last used it = Piros szám az alkalmazáson az utolsó használat óta érkezett értesítéseiért

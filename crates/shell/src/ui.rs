@@ -147,6 +147,8 @@ pub enum Drawn {
     Mark,
     /// A glyph on a tile, for something of Smooth's own.
     Glyph(char),
+    /// A red circle with a count, on the corner of an app.
+    Badge(usize),
 }
 impl PartialEq for Drawn {
     fn eq(&self, o: &Self) -> bool {
@@ -156,6 +158,7 @@ impl PartialEq for Drawn {
             (Drawn::Dot(a), Drawn::Dot(b)) => a == b,
             (Drawn::Mark, Drawn::Mark) => true,
             (Drawn::Glyph(a), Drawn::Glyph(b)) => a == b,
+            (Drawn::Badge(a), Drawn::Badge(b)) => a == b,
             _ => false,
         }
     }
@@ -412,6 +415,11 @@ pub fn draw_sprite(p: &Painter, c: &Palette, d: &Drawn, r: Rect) {
         Drawn::Icon(b, o) => p.image_fit(b, r, *o),
         Drawn::Letter(n) => letter(p, c, n, r),
         Drawn::Dot(col) => p.fill(r, r.h / 2.0, *col),
+        Drawn::Badge(n) => {
+            p.fill(r, r.h / 2.0, smooth_core::color::rgb(0xe53935));
+            let t = if *n > 9 { "9+".to_string() } else { n.to_string() };
+            p.text(&t, r.offset(0.0, -0.5), Ui::style(r.h * 0.62, 700, smooth_core::color::rgb(0xffffff), Align::Center));
+        }
         Drawn::Glyph(g) => {
             p.fill(r, r.h * 0.26, c.accent.mix(c.track, 0.25));
             p.icon(*g, r, r.h * 0.56, c.accent.mix(c.text, 0.85));

@@ -502,6 +502,8 @@ pub struct State {
     pub settings_shown: bool,
     /// How far Settings were dragged away from the middle of the screen.
     pub sheet_offset: (f32, f32),
+    /// When each app was last in front, in seconds since 1970: its notifications from before are read.
+    pub seen: HashMap<String, i64>,
     pub weather: Option<Weather>,
     pub towns: Vec<Town>,
     pub events: Vec<Event>,
@@ -620,6 +622,7 @@ impl State {
             kept_settings: None,
             settings_shown: false,
             sheet_offset: (0.0, 0.0),
+            seen: HashMap::new(),
             weather: None,
             towns: vec![],
             events: vec![],
@@ -824,6 +827,14 @@ impl State {
         }
     }
     /// Does a program want the user?
+    /// The notifications of an app that came since it was last in front; none while it is.
+    pub fn badge(&self, t: &Task) -> usize {
+        if !self.cfg.look.badges || t.windows.contains(&self.active) {
+            return 0;
+        }
+        let since = self.seen.get(&t.id).copied().unwrap_or(0);
+        self.notes.iter().filter(|n| n.at > since && !self.cfg.alerts.muted.contains(&n.aumid) && self.sender(n) == t.id).count()
+    }
     pub fn alert(&self, t: &Task) -> bool {
         t.windows.iter().any(|w| self.attention.contains(w)) || !t.windows.is_empty() && self.t3().is_some_and(|a| a.id == t.id) && self.agents.iter().flatten().any(|a| a.phase.waits())
     }
@@ -855,6 +866,24 @@ impl State {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_badge_counts_what_came_since_the_app_was_used() {
+        let mut st = State::new(Config::default(), os::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, language: "en", accent: None });
+        let note = |aumid: &str, at| os::notify::Note { id: at as u32, app: String::new(), aumid: aumid.into(), title: String::new(), body: String::new(), at, face: None, link: None };
+        st.notes = vec![note("chat", 100), note("chat", 200), note("chat", 300), note("other", 300)];
+        let t = Task { id: "chat".into(), windows: vec![7], pinned: false };
+        assert_eq!(st.badge(&t), 3);
+        st.seen.insert("chat".into(), 200);
+        assert_eq!(st.badge(&t), 1, "only what came after it was used");
+        st.active = 7;
+        assert_eq!(st.badge(&t), 0, "none while it is in front");
+        st.active = 0;
+        st.cfg.alerts.muted.push("chat".into());
+        assert_eq!(st.badge(&t), 0, "a muted app has none");
+        st.cfg.alerts.muted.clear();
+        st.cfg.look.badges = false;
+        assert_eq!(st.badge(&t), 0);
+    }
     #[test]
     fn a_second_screen_shows_what_is_on_it() {
         let mut st = State::new(Config::default(), os::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, language: "en", accent: None });

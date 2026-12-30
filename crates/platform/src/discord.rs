@@ -314,7 +314,7 @@ pub fn start(client: String, post: Post<Voice>) -> Link {
                                 // A token that is no good any more is forgotten; asking again is up to the user.
                                 crate::vault::forget(TOKEN);
                                 v.signed_in = false;
-                                v.trouble = Some("Discord did not let Sleek in. Connect again");
+                                v.trouble = Some("Discord did not let SleekTB in. Connect again");
                                 asked = false;
                             }
                             Heard::Voice { mute, deaf, input, output } => {

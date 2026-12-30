@@ -37,9 +37,10 @@ pub use smooth_shapes::{color, geom, rect, Rect};
 /// everything kept so far would be lost.
 pub const APP: &str = "Smooth";
 /// The name people see.
-pub const NAME: &str = "Sleek";
+pub const NAME: &str = "SleekTB";
 /// Who made this edition.
 pub const AUTHOR: &str = "Comet";
+/// On Discord.
 pub const HANDLE: &str = "@cxmt";
 /// Where it is published.
 pub const HOME_PAGE: &str = "https://github.com/cxmt-stack/smooth-plus";

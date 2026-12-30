@@ -240,8 +240,8 @@ fn rows(l: &mut List, p: Page) {
             );
             l.button(tr("Preview Alt+Tab"), tr("Your open windows, the way Alt+Tab shows them; Settings come back after"), tr("Play"), Act::PreviewSwitcher);
             l.pick(tr("Volume and brightness"), tr("Glow: dials you read at a glance"), picks!(cfg.look.dials, look.dials; tr("Sliders") => false, tr("Glow") => true));
-            l.toggle(tr("Desktop menu"), tr("Right-click on the desktop opens the entries of Windows in Sleek's glass"), cfg.look.desktop_menu, |c| c.look.desktop_menu ^= true);
-            l.toggle(tr("White pointers"), tr("A set drawn to go with the bar; yours come back when Sleek closes"), cfg.look.pointers, |c| c.look.pointers ^= true);
+            l.toggle(tr("Desktop menu"), tr("Right-click on the desktop opens the entries of Windows in SleekTB's glass"), cfg.look.desktop_menu, |c| c.look.desktop_menu ^= true);
+            l.toggle(tr("White pointers"), tr("A set drawn to go with the bar; yours come back when SleekTB closes"), cfg.look.pointers, |c| c.look.pointers ^= true);
             l.field(tr("Typeface"), tr("Name of an installed font; empty for the system one"), Field::Font, "Segoe UI");
             l.section(tr("Motion"));
             l.pick(tr("Character"), "", picks!(cfg.look.style, look.style; tr("Springy") => MotionStyle::Springy, tr("Calm") => MotionStyle::Calm));
@@ -524,7 +524,7 @@ fn rows(l: &mut List, p: Page) {
             l.section("Discord");
             let dc = &st.discord;
             if !dc.connected && !dc.signed_in {
-                let _ = l.row(tr("Discord is not running"), tr("Open Discord on this PC first; Sleek talks to it there, not over the internet"), 0.0);
+                let _ = l.row(tr("Discord is not running"), tr("Open Discord on this PC first; SleekTB talks to it there, not over the internet"), 0.0);
             }
             if cfg.feeds.discord.is_empty() {
                 l.note(tr("Mute, deafen and hang up in Discord itself, from the pill. Discord allows that only for an app you make yourself. It is free and takes about two minutes:"));
@@ -560,7 +560,7 @@ fn rows(l: &mut List, p: Page) {
         Page::Privacy => {
             l.section(tr("What stays here"));
             l.note(tr("There is no account and no tracking. Notes, clipboard and screen time live in one folder on this PC and are never sent anywhere."));
-            l.note(tr("Login codes are forgotten when Sleek closes, unless you pin one. Notifications are only read while the home panel, the pill or login codes need them."));
+            l.note(tr("Login codes are forgotten when SleekTB closes, unless you pin one. Notifications are only read while the home panel, the pill or login codes need them."));
             l.toggle(tr("Remember what I copy"), tr("Passwords from password managers are always skipped"), cfg.feeds.clipboard, |c| c.feeds.clipboard ^= true);
             l.section(tr("What goes online"));
             l.note(tr("Nothing looks for new versions. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser."));
@@ -570,7 +570,8 @@ fn rows(l: &mut List, p: Page) {
             l.section(smooth_core::NAME);
             let title = format!("{} {}", tr("Version"), Version::own());
             l.button(&title, tr("Updates are off: nothing can replace this version by itself"), tr("Open"), Act::Url(format!("{}/releases", smooth_core::HOME_PAGE)));
-            l.button(&tr("Made by {}").replace("{}", &format!("{} ({})", smooth_core::AUTHOR, smooth_core::HANDLE)), "github.com/cxmt-stack", "GitHub", Act::Url(smooth_core::HOME_PAGE.into()));
+            l.button(&tr("Made by {}").replace("{}", smooth_core::AUTHOR), "github.com/cxmt-stack", "GitHub", Act::Url(smooth_core::HOME_PAGE.into()));
+            l.button("Discord", smooth_core::HANDLE, tr("Copy"), Act::Copy(smooth_core::HANDLE.trim_start_matches('@').into()));
             l.button(tr("Based on Smooth by fursonek"), tr("The original, which this edition builds on"), tr("Open"), Act::Url("https://github.com/fursonek/smooth".into()));
             l.note(tr("Free software under the GPL 3.0 licence. An independent project, not connected with Microsoft."));
             l.button(tr("Quit"), tr("The Windows taskbar comes back at once"), tr("Quit"), Act::Quit);

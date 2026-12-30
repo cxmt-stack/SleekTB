@@ -829,11 +829,18 @@ impl State {
     /// Does a program want the user?
     /// The notifications of an app that came since it was last in front; none while it is.
     pub fn badge(&self, t: &Task) -> usize {
-        if !self.cfg.look.badges || t.windows.contains(&self.active) {
+        if t.windows.contains(&self.active) {
             return 0;
         }
-        let since = self.seen.get(&t.id).copied().unwrap_or(0);
-        self.notes.iter().filter(|n| n.at > since && !self.cfg.alerts.muted.contains(&n.aumid) && self.sender(n) == t.id).count()
+        self.badge_of(&t.id)
+    }
+    /// The same for an app by its id, wherever it is shown, as in Start.
+    pub fn badge_of(&self, id: &str) -> usize {
+        if !self.cfg.look.badges || self.tasks.iter().any(|t| t.id == id && t.windows.contains(&self.active)) {
+            return 0;
+        }
+        let since = self.seen.get(id).copied().unwrap_or(0);
+        self.notes.iter().filter(|n| n.at > since && !self.cfg.alerts.muted.contains(&n.aumid) && self.sender(n) == id).count()
     }
     pub fn alert(&self, t: &Task) -> bool {
         t.windows.iter().any(|w| self.attention.contains(w)) || !t.windows.is_empty() && self.t3().is_some_and(|a| a.id == t.id) && self.agents.iter().flatten().any(|a| a.phase.waits())

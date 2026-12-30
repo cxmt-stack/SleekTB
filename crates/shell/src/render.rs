@@ -253,6 +253,8 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             What::Home
         }
         "start" | "bar-start" => {
+            let note = |aumid: &str, i: u32| os::notify::Note { id: i, app: String::new(), aumid: aumid.into(), title: "Hi".into(), body: String::new(), at: 1_000 + i as i64, face: None, link: None };
+            st.notes = (0..2).map(|i| note("Microsoft.Paint_8wekyb3d8bbwe!App", i)).chain((2..14).map(|i| note("MSEdge", i))).collect();
             if name == "bar-start" {
                 std::env::set_var("SMOOTH_RENDER_GROWN", "1");
             }

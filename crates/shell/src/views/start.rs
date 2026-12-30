@@ -120,7 +120,14 @@ fn tile(ui: &mut Ui, r: Rect, id: &str) {
     let q = r.inset(4.0, 3.0);
     ui.spot(q, &name, 16.0, Act::Launch(id.into())).alt = Act::Open(What::Menu(Menu::StartApp(id.into())));
     let key = ui.st.cfg.bar.icons.get(id).map_or(id, |s| s.as_str());
-    ui.picture(&IconRef::App(key.into()), rect(q.cx() - 20.0, q.y + 12.0, 40.0, 40.0));
+    let pic = rect(q.cx() - 20.0, q.y + 12.0, 40.0, 40.0);
+    ui.picture(&IconRef::App(key.into()), pic);
+    let count = ui.st.badge_of(id);
+    if count > 0 {
+        let w = if count > 9 { 24.0 } else { 18.0 };
+        let b = rect(pic.right() - w + 7.0, pic.y - 6.0, w, 18.0);
+        draw_sprite(ui.p, &ui.c, &Drawn::Badge(count), b);
+    }
     ui.center(&name, rect(q.x + 5.0, q.bottom() - 28.0, q.w - 10.0, 20.0), 12.0, 400, ui.c.text);
 }
 

@@ -3,7 +3,7 @@
 What is under a version here becomes the text of its release. So it is written for those who use SleekTB: what they will notice,
 in plain words.
 
-## 0.7.1
+## 0.1.0
 
 The first version of SleekTB, Comet's edition of [Smooth](https://github.com/fursonek/smooth) by fursonek. Everything Smooth 0.6.0
 does is here, and this on top.

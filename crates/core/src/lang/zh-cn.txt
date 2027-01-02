@@ -725,7 +725,7 @@ Pointing at the picture of a window shows it where it is, the others turn to gla
 Empty this workspace = 清空此工作区
 Its apps stay installed and open; only the set is forgotten = 应用仍已安装并保持打开，只是忘记这组应用
 Notification badges = 通知角标
-A red number on an app for its notifications since you last used it = 在应用上用红色数字显示自上次使用以来的通知
+A red number on an app for its new notifications, or the app's own unread count = 在应用上用红色数字显示新通知或应用自己的未读数
 New versions are looked for on SleekTB's GitHub only when you ask, or a few times a day if it updates by itself. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = 只有在你要求时，或开启自动更新后每天几次，才会在 SleekTB 的 GitHub 上检查新版本。 其余内容仅在你开启时联网：天气 (Open-Meteo)、歌词 (lrclib.net)、邮件、Discord、你添加的日历地址、GitHub 公开贡献。网页搜索在浏览器中打开。
 Installing the new version = 正在安装新版本
 Install = 安装
@@ -735,3 +735,5 @@ Check for updates = 检查更新
 What is new = 新功能
 Update automatically = 自动更新
 Looks a few times a day and installs new versions by itself, never during a game = 每天检查几次并自动安装新版本，游戏时不会安装
+Connecting… = 正在连接…
+Could not connect. Is it on? = 无法连接。设备已打开吗？

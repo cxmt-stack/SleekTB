@@ -463,14 +463,36 @@ pub fn body(ui: &mut Ui, q: Quick) {
         }
         Quick::Bluetooth => {
             for d in &st.net.devices {
-                let mut r = a.cut_top(48.0).inset(12.0, 2.0);
+                let row = a.cut_top(48.0);
+                let connecting = st.net.connecting.as_deref() == Some(&d.name);
+                // Only sound devices can be let go from here; the others just say they are there.
+                let act = if !d.connected && !connecting {
+                    Some(Act::DeviceConnect(d.name.clone()))
+                } else if d.connected && d.audio {
+                    Some(Act::DeviceDisconnect(d.name.clone()))
+                } else {
+                    None
+                };
+                if let Some(act) = act {
+                    ui.spot(row.inset(0.0, 2.0), &d.name, 12.0, act).role = Role::Radio(d.connected);
+                }
+                let mut r = row.inset(12.0, 2.0);
                 ui.p.icon(g::BLUETOOTH, r.cut_left(20.0), 15.0, if d.connected { c.accent } else { c.dim });
                 r.cut_left(12.0);
                 if let Some(b) = d.battery {
                     ui.right(&smooth_core::i18n::percent(b), r.cut_right(44.0), 12.5, 600, c.dim);
                 }
                 ui.text(&d.name, rect(r.x, r.y + 4.0, r.w, 20.0), 13.0, 600, c.text);
-                ui.text(if d.connected { tr("Connected") } else { tr("Paired") }, rect(r.x, r.y + 22.0, r.w, 16.0), 11.5, 400, c.dim);
+                let (state, col) = if d.connected {
+                    (tr("Connected"), c.dim)
+                } else if connecting {
+                    (tr("Connecting…"), c.accent)
+                } else if st.net.unreachable.as_deref() == Some(&d.name) {
+                    (tr("Could not connect. Is it on?"), c.warn)
+                } else {
+                    (tr("Paired"), c.dim)
+                };
+                ui.text(state, rect(r.x, r.y + 22.0, r.w, 16.0), 11.5, 400, col);
             }
         }
         Quick::Sound => {

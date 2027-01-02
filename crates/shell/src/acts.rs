@@ -478,6 +478,15 @@ impl App {
             Act::Disconnect => {
                 let _ = self.to.net.send(net::Cmd::Disconnect);
             }
+            Act::DeviceConnect(name) => {
+                self.st.net.connecting = Some(name.clone());
+                self.st.net.unreachable = None;
+                let _ = self.to.net.send(net::Cmd::DeviceConnect(name));
+                self.dirty |= topic::NET;
+            }
+            Act::DeviceDisconnect(name) => {
+                let _ = self.to.net.send(net::Cmd::DeviceDisconnect(name));
+            }
             Act::Output(id) => {
                 self.st.sound.device.clone_from(&id);
                 let _ = self.to.audio.send(audio::Cmd::Device(id));

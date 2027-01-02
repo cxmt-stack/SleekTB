@@ -726,7 +726,7 @@ Pointing at the picture of a window shows it where it is, the others turn to gla
 Empty this workspace = Làm trống không gian làm việc này
 Its apps stay installed and open; only the set is forgotten = Ứng dụng vẫn được cài và mở; chỉ bộ ứng dụng bị quên
 Notification badges = Huy hiệu thông báo
-A red number on an app for its notifications since you last used it = Số màu đỏ trên ứng dụng cho các thông báo kể từ lần dùng gần nhất
+A red number on an app for its new notifications, or the app's own unread count = Số màu đỏ trên ứng dụng cho thông báo mới hoặc số chưa đọc của chính ứng dụng
 New versions are looked for on SleekTB's GitHub only when you ask, or a few times a day if it updates by itself. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Phiên bản mới chỉ được tìm trên GitHub của SleekTB khi bạn yêu cầu, hoặc vài lần mỗi ngày nếu bật tự cập nhật. Phần còn lại chỉ khi bạn bật: thời tiết (Open-Meteo), lời bài hát (lrclib.net), email, Discord, lịch ở các địa chỉ bạn thêm, đóng góp công khai trên GitHub. Tìm kiếm web mở trong trình duyệt.
 Installing the new version = Đang cài phiên bản mới
 Install = Cài đặt
@@ -736,3 +736,5 @@ Check for updates = Kiểm tra cập nhật
 What is new = Có gì mới
 Update automatically = Tự động cập nhật
 Looks a few times a day and installs new versions by itself, never during a game = Kiểm tra vài lần mỗi ngày và tự cài phiên bản mới, không bao giờ khi đang chơi game
+Connecting… = Đang kết nối…
+Could not connect. Is it on? = Không thể kết nối. Thiết bị đã bật chưa?

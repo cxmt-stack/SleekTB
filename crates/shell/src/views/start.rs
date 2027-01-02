@@ -127,6 +127,8 @@ fn tile(ui: &mut Ui, r: Rect, id: &str) {
         let w = if count > 9 { 24.0 } else { 18.0 };
         let b = rect(pic.right() - w + 7.0, pic.y - 6.0, w, 18.0);
         draw_sprite(ui.p, &ui.c, &Drawn::Badge(count), b);
+    } else if let Some(o) = ui.st.overlay_of(id) {
+        draw_sprite(ui.p, &ui.c, &Drawn::Icon(o, 1.0), rect(pic.right() - 12.0, pic.y - 6.0, 19.0, 19.0));
     }
     ui.center(&name, rect(q.x + 5.0, q.bottom() - 28.0, q.w - 10.0, 20.0), 12.0, 400, ui.c.text);
 }

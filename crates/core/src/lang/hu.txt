@@ -723,7 +723,7 @@ Pointing at the picture of a window shows it where it is, the others turn to gla
 Empty this workspace = Munkaterület kiürítése
 Its apps stay installed and open; only the set is forgotten = Az alkalmazások telepítve és nyitva maradnak; csak az összeállítás törlődik
 Notification badges = Értesítési jelvények
-A red number on an app for its notifications since you last used it = Piros szám az alkalmazáson az utolsó használat óta érkezett értesítéseiért
+A red number on an app for its new notifications, or the app's own unread count = Piros szám az alkalmazáson az új értesítésekért vagy a saját olvasatlan számáért
 New versions are looked for on SleekTB's GitHub only when you ask, or a few times a day if it updates by itself. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Új verziót csak kérésre keres a SleekTB GitHubján, vagy naponta néhányszor, ha magától frissül. A többi csak ha bekapcsolod: időjárás (Open-Meteo), dalszövegek (lrclib.net), e-mail, Discord, naptárak a megadott címeken, nyilvános GitHub-hozzájárulások. A webes keresések a böngészőben nyílnak meg.
 Installing the new version = Az új verzió telepítése
 Install = Telepítés
@@ -733,3 +733,5 @@ Check for updates = Frissítések keresése
 What is new = Újdonságok
 Update automatically = Automatikus frissítés
 Looks a few times a day and installs new versions by itself, never during a game = Naponta néhányszor keres, és magától telepíti az új verziókat, játék közben soha
+Connecting… = Csatlakozás…
+Could not connect. Is it on? = Nem sikerült csatlakozni. Be van kapcsolva?

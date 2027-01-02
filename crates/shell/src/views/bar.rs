@@ -525,6 +525,9 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
                 let w = if count > 9 { 22.0 } else { d };
                 let b = rect(icon.right() - w + 6.0, icon.y - 5.0, w, d);
                 ui.out.sprites.push(Sprite { key: format!("badge:{}", t.id), r: b, draw: Drawn::Badge(count), magnify: true });
+            } else if let Some(o) = st.overlay_of(&t.id) {
+                let b = rect(icon.right() - 11.0, icon.y - 5.0, 17.0, 17.0);
+                ui.out.sprites.push(Sprite { key: format!("badge:{}", t.id), r: b, draw: Drawn::Icon(o, 1.0), magnify: true });
             }
             if !t.windows.is_empty() {
                 let w = if on {

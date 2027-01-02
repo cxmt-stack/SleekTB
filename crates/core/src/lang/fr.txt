@@ -723,7 +723,7 @@ Pointing at the picture of a window shows it where it is, the others turn to gla
 Empty this workspace = Vider cet espace de travail
 Its apps stay installed and open; only the set is forgotten = Ses applications restent installées et ouvertes ; seul l'ensemble est oublié
 Notification badges = Pastilles de notification
-A red number on an app for its notifications since you last used it = Un nombre rouge sur une application pour ses notifications depuis votre dernière utilisation
+A red number on an app for its new notifications, or the app's own unread count = Un nombre rouge sur une application pour ses nouvelles notifications ou son propre nombre de non-lus
 New versions are looked for on SleekTB's GitHub only when you ask, or a few times a day if it updates by itself. The rest only if you switch it on: weather (Open-Meteo), lyrics (lrclib.net), email, Discord, calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Les nouvelles versions sont cherchées sur le GitHub de SleekTB seulement quand vous le demandez, ou quelques fois par jour s'il se met à jour seul. Le reste seulement si vous l'activez : météo (Open-Meteo), paroles (lrclib.net), e-mail, Discord, calendriers aux adresses que vous ajoutez, contributions publiques de GitHub. Les recherches web s'ouvrent dans votre navigateur.
 Installing the new version = Installation de la nouvelle version
 Install = Installer
@@ -733,3 +733,5 @@ Check for updates = Rechercher des mises à jour
 What is new = Nouveautés
 Update automatically = Mettre à jour automatiquement
 Looks a few times a day and installs new versions by itself, never during a game = Cherche quelques fois par jour et installe les nouvelles versions seul, jamais pendant un jeu
+Connecting… = Connexion…
+Could not connect. Is it on? = Connexion impossible. Est-il allumé ?

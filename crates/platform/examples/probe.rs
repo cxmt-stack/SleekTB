@@ -69,6 +69,29 @@ fn main() {
                 let _ = tx.send(net::Cmd::Devices);
                 wait(4000);
             }
+            // Connects the first paired device that is not connected, and says how it went.
+            "bt" => {
+                let first = std::sync::Arc::new(std::sync::Mutex::new(None::<String>));
+                let f = first.clone();
+                let tx = net::start(std::sync::Arc::new(move |n: net::Net| {
+                    for d in &n.devices {
+                        println!("{:?} connected={} audio={} classic={} le={}", d.name, d.connected, d.audio, d.classic.is_some(), d.low_energy.is_some());
+                    }
+                    println!("connecting={:?} unreachable={:?}", n.connecting, n.unreachable);
+                    let mut f = f.lock().unwrap();
+                    if f.is_none() {
+                        *f = n.devices.iter().find(|d| !d.connected).map(|d| d.name.clone());
+                    }
+                }));
+                let _ = tx.send(net::Cmd::Devices);
+                wait(3000);
+                let name = first.lock().unwrap().clone();
+                if let Some(name) = name {
+                    println!("-- connecting {name}");
+                    let _ = tx.send(net::Cmd::DeviceConnect(name));
+                    wait(22000);
+                }
+            }
             "power" => {
                 println!("{:?} {:?}", power::battery(), power::mode());
                 println!("{:?}", power::plans());

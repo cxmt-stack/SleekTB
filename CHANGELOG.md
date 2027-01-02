@@ -3,6 +3,18 @@
 What is under a version here becomes the text of its release. So it is written for those who use SleekTB: what they will notice,
 in plain words.
 
+## 1.1.0
+
+### New
+
+- Click a paired device in the Bluetooth panel to connect it right there. Headphones and speakers that are connected can be
+  disconnected the same way, and the row says when a device is connecting or could not be reached.
+- Apps that put their own unread count on their taskbar button, such as Discord, show it on SleekTB's bar and in Start too.
+
+### Better
+
+- The Windows key no longer opens Windows' own Start now and then, also when a window that runs as administrator is in front.
+
 ## 0.1.0
 
 The first version of SleekTB, Comet's edition of [Smooth](https://github.com/fursonek/smooth) by fursonek. Everything Smooth 0.6.0

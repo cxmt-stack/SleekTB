@@ -274,6 +274,9 @@ pub enum Act {
     Bluetooth(bool),
     Connect(String, bool),
     Disconnect,
+    /// A paired Bluetooth device, by its name.
+    DeviceConnect(String),
+    DeviceDisconnect(String),
     Output(String),
     Mixer,
     Mute,
@@ -458,6 +461,8 @@ pub struct State {
     pub names: HashMap<String, String>,
     pub active: isize,
     pub attention: HashSet<isize>,
+    /// The pictures programs put on their taskbar buttons, by window, such as Discord's count of unread messages.
+    pub overlays: HashMap<isize, Rc<Bitmap>>,
     pub tasks: Vec<Task>,
     pub order: Vec<String>,
     pub taskbar_pins: Vec<String>,
@@ -589,6 +594,7 @@ impl State {
             names: Default::default(),
             active: 0,
             attention: Default::default(),
+            overlays: HashMap::new(),
             agents: None,
             tasks: vec![],
             order: vec![],
@@ -844,6 +850,13 @@ impl State {
         let since = self.seen.get(id).copied().unwrap_or(0);
         self.notes.iter().filter(|n| n.at > since && !self.cfg.alerts.muted.contains(&n.aumid) && self.sender(n) == id).count()
     }
+    /// The picture an app put on its own button, for when it says more than our count: Windows shows it always.
+    pub fn overlay_of(&self, id: &str) -> Option<Rc<Bitmap>> {
+        if !self.cfg.look.badges || self.cfg.alerts.muted.iter().any(|m| m == id) {
+            return None;
+        }
+        self.tasks.iter().filter(|t| t.id == id).flat_map(|t| &t.windows).find_map(|w| self.overlays.get(w).cloned())
+    }
     pub fn alert(&self, t: &Task) -> bool {
         t.windows.iter().any(|w| self.attention.contains(w)) || !t.windows.is_empty() && self.t3().is_some_and(|a| a.id == t.id) && self.agents.iter().flatten().any(|a| a.phase.waits())
     }
@@ -892,6 +905,22 @@ mod tests {
         st.cfg.alerts.muted.clear();
         st.cfg.look.badges = false;
         assert_eq!(st.badge(&t), 0);
+    }
+    #[test]
+    fn an_app_shows_the_picture_it_put_on_its_own_button() {
+        let mut st = State::new(Config::default(), os::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, language: "en", accent: None });
+        st.tasks = vec![Task { id: "chat".into(), windows: vec![7], pinned: false }];
+        assert!(st.overlay_of("chat").is_none());
+        st.overlays.insert(7, Bitmap::new(1, 1, vec![0, 0, 255, 255]));
+        assert!(st.overlay_of("chat").is_some());
+        assert!(st.overlay_of("other").is_none());
+        st.active = 7;
+        assert!(st.overlay_of("chat").is_some(), "Windows shows it while the app is in front too");
+        st.cfg.alerts.muted.push("chat".into());
+        assert!(st.overlay_of("chat").is_none(), "a muted app has none");
+        st.cfg.alerts.muted.clear();
+        st.cfg.look.badges = false;
+        assert!(st.overlay_of("chat").is_none());
     }
     #[test]
     fn a_second_screen_shows_what_is_on_it() {

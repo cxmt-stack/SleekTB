@@ -1754,6 +1754,7 @@ impl App {
             self.dirty |= topic::APPS;
         }
         st.attention.retain(|h| owner.contains_key(h));
+        st.overlays.retain(|h, _| owner.contains_key(h));
         let fresh: Vec<isize> = list.iter().map(|w| w.hwnd).filter(|h| !st.wins.iter().any(|w| w.hwnd == *h)).collect();
         (st.wins, st.owner, st.tasks) = (list, owner, tasks);
         self.place(&fresh);
@@ -2317,6 +2318,20 @@ impl App {
                 drop(icons);
                 self.st.tray = v;
                 self.dirty |= topic::TRAY;
+            }
+            tray::Event::Overlay { hwnd, image } => {
+                // Some programs name a window of theirs inside the one that has the button.
+                let h = if self.st.owner.contains_key(&hwnd) { hwnd } else { wins::root_owner(hwnd) };
+                let changed = match image {
+                    Some(p) => {
+                        self.st.overlays.insert(h, Bitmap::new(p.w, p.h, p.bgra));
+                        true
+                    }
+                    None => self.st.overlays.remove(&h).is_some(),
+                };
+                if changed {
+                    self.dirty |= topic::APPS;
+                }
             }
             tray::Event::Balloon { hwnd, title, body } => {
                 let exe = self.st.tray.iter().find(|i| i.hwnd == hwnd).and_then(|i| util::process_path(tray::owner_pid(i))).unwrap_or_default();

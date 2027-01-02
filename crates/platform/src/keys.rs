@@ -342,6 +342,26 @@ fn mask_key() -> bool {
     unsafe { SendInput(&[press(NOTHING, false), press(NOTHING, true)], size_of::<INPUT>() as i32) == 2 }
 }
 
+/// Let go of Win so that Windows cannot take it for Win alone. The real release is held back and sent again after a
+/// meaningless key: slipped in next to it, the meaningless key would come after it, and now and then Start would open.
+fn release_masked(k: &KBDLLHOOKSTRUCT) -> bool {
+    const NOTHING: VIRTUAL_KEY = VIRTUAL_KEY(0xE8);
+    let mut up = press(VIRTUAL_KEY(k.vkCode as u16), true);
+    unsafe {
+        up.Anonymous.ki.wScan = k.scanCode as u16;
+        if k.flags.contains(LLKHF_EXTENDED) {
+            up.Anonymous.ki.dwFlags |= KEYEVENTF_EXTENDEDKEY;
+        }
+        SendInput(&[press(NOTHING, false), press(NOTHING, true), up], size_of::<INPUT>() as i32) == 3
+    }
+}
+/// A program running as administrator is in front. Windows drops what we send it then, without saying so.
+fn above_us() -> bool {
+    static OWN: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let pid = crate::wins::pid(unsafe { GetForegroundWindow() });
+    pid != 0 && pid != std::process::id() && !*OWN.get_or_init(|| crate::wins::elevated(std::process::id())) && crate::wins::elevated(pid)
+}
+
 fn press(v: VIRTUAL_KEY, up: bool) -> INPUT {
     INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: v, dwFlags: if up { KEYEVENTF_KEYUP } else { Default::default() }, dwExtraInfo: OURS, ..Default::default() } } }
 }
@@ -372,7 +392,7 @@ unsafe extern "system" fn hook(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
                     notes: NOTES.load(Relaxed),
                     switching: SWITCHING.load(Relaxed),
                     // Tried out before it matters: once Windows has seen Win it is too late.
-                    deaf: down && matches!(VIRTUAL_KEY(k.vkCode as u16), VK_LWIN | VK_RWIN) && !mask_key(),
+                    deaf: down && matches!(VIRTUAL_KEY(k.vkCode as u16), VK_LWIN | VK_RWIN) && (above_us() || !mask_key()),
                 };
                 let v = STATE.with_borrow_mut(|(m, post)| {
                     let held = |v: VIRTUAL_KEY| GetAsyncKeyState(v.0 as i32) < 0;
@@ -402,6 +422,10 @@ unsafe extern "system" fn hook(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
                     v
                 });
                 if v.mask {
+                    let win_up = !down && matches!(VIRTUAL_KEY(k.vkCode as u16), VK_LWIN | VK_RWIN);
+                    if win_up && !v.swallow && release_masked(k) {
+                        return LRESULT(1);
+                    }
                     mask_key();
                 }
                 if v.swallow {

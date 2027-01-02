@@ -147,6 +147,53 @@ fn devices(e: &IMMDeviceEnumerator) -> Result<Vec<Device>> {
     }
 }
 
+/// The outputs and inputs, in use or not, whose name carries the name of a Bluetooth device.
+fn endpoints_of(e: &IMMDeviceEnumerator, name: &str) -> Result<Vec<IMMDevice>> {
+    let name = name.to_lowercase();
+    unsafe {
+        let c = e.EnumAudioEndpoints(eAll, DEVICE_STATE(DEVICE_STATE_ACTIVE.0 | DEVICE_STATE_UNPLUGGED.0))?;
+        let key = PROPERTYKEY { fmtid: DEVPKEY_Device_FriendlyName.fmtid, pid: DEVPKEY_Device_FriendlyName.pid };
+        let mut out = vec![];
+        for i in 0..c.GetCount()? {
+            let d = c.Item(i)?;
+            let shown = d.OpenPropertyStore(STGM_READ).and_then(|p| p.GetValue(&key)).map(|v| v.to_string().to_lowercase()).unwrap_or_default();
+            if !name.is_empty() && shown.contains(&name) {
+                out.push(d);
+            }
+        }
+        Ok(out)
+    }
+}
+/// Whether a Bluetooth device plays or records sound here.
+pub fn is_bluetooth_audio(name: &str) -> bool {
+    enumerator().and_then(|e| endpoints_of(&e, name)).is_ok_and(|v| !v.is_empty())
+}
+/// Connect Bluetooth headphones or speakers, or let them go, the way the Settings app does: the Bluetooth audio
+/// driver is asked once through the part the endpoint hangs on.
+pub fn bluetooth(name: &str, connect: bool) -> bool {
+    use windows::Win32::Media::KernelStreaming::*;
+    const BT_AUDIO: GUID = GUID::from_u128(0x7fa06c40_b8f6_4c7e_8556_e8c33a12e54d);
+    let Ok(e) = enumerator() else { return false };
+    for d in endpoints_of(&e, name).unwrap_or_default() {
+        let done = unsafe {
+            (|| -> Result<()> {
+                let t: IDeviceTopology = d.Activate(CLSCTX_ALL, None)?;
+                let part: IPart = t.GetConnector(0)?.GetConnectedTo()?.cast()?;
+                let mut raw = std::ptr::null_mut();
+                part.Activate(CLSCTX_INPROC_SERVER.0, &IKsControl::IID, Some(&mut raw))?;
+                let ks = IKsControl::from_raw(raw);
+                let p = KSIDENTIFIER { Anonymous: KSIDENTIFIER_0 { Anonymous: KSIDENTIFIER_0_0 { Set: BT_AUDIO, Id: if connect { 0 } else { 1 }, Flags: KSPROPERTY_TYPE_GET } } };
+                let mut got = 0u32;
+                ks.KsProperty(&p, size_of::<KSIDENTIFIER>() as u32, std::ptr::null_mut(), 0, &mut got)
+            })()
+        };
+        if done.is_ok() {
+            return true;
+        }
+    }
+    false
+}
+
 type Control = (IAudioSessionControl2, ISimpleAudioVolume, String);
 fn controls(d: &IMMDevice) -> Result<Vec<Control>> {
     unsafe {

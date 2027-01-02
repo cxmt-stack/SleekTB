@@ -71,6 +71,11 @@ pub enum Event {
         title: String,
         body: String,
     },
+    /// The little picture a program puts on its taskbar button, such as a count of unread messages; none to take it away.
+    Overlay {
+        hwnd: isize,
+        image: Option<Pixels>,
+    },
 }
 
 /// One request to add, change or remove an icon, as it travels between processes.
@@ -388,15 +393,87 @@ unsafe fn forward_appbar(w: WPARAM, c: &COPYDATASTRUCT) -> LRESULT {
 
 /// Programs look on the first taskbar for the window that keeps the list of tasks. Without it `ITaskbarList` refuses to
 /// work at all, which some programs do not survive. Explorer still has one, and a new one whenever it starts again.
+/// Ours stands in between, to see the pictures programs put on their buttons, and passes everything on.
 unsafe fn lend_tasks(h: HWND) -> isize {
     const NAME: PCWSTR = w!("TaskbandHWND");
     unsafe {
         let bar = explorer();
         let real = bar.map(|e| GetPropW(e, NAME)).unwrap_or_default();
-        if real != GetPropW(h, NAME) {
-            let _ = if real.is_invalid() { RemovePropW(h, NAME).map(|_| ()) } else { SetPropW(h, NAME, Some(real)) };
+        REAL_BAND.store(real.0 as isize, Relaxed);
+        let band = BAND.load(Relaxed);
+        let lent = if real.is_invalid() || band == 0 { real } else { HANDLE(band as _) };
+        if lent != GetPropW(h, NAME) {
+            let _ = if lent.is_invalid() { RemovePropW(h, NAME).map(|_| ()) } else { SetPropW(h, NAME, Some(lent)) };
         }
         bar.map_or(0, id)
+    }
+}
+
+/// Our window that programs talk to through `ITaskbarList`, and Explorer's, which gets it all in the end.
+static BAND: AtomicIsize = AtomicIsize::new(0);
+static REAL_BAND: AtomicIsize = AtomicIsize::new(0);
+/// What `ITaskbarList` sends: the picture on a button, the words for it, the tooltip and the part of the window shown.
+const OVERLAY: u32 = WM_USER + 79;
+const TOOLTIP: u32 = WM_USER + 80;
+const CLIP: u32 = WM_USER + 81;
+const OVERLAY_WORDS: u32 = WM_USER + 85;
+
+/// Some of what comes along is memory shared with the window's owner, which was us. Explorer gets its own copy.
+unsafe fn hand_on(m: u32, w: WPARAM, l: LPARAM, to: HWND) -> LRESULT {
+    let send = |l: LPARAM| {
+        let mut out = 0usize;
+        unsafe { SendMessageTimeoutW(to, m, w, l, SMTO_ABORTIFHUNG | SMTO_NOTIMEOUTIFNOTHUNG, 1500, Some(&mut out)) };
+        LRESULT(out as isize)
+    };
+    let shared = matches!(m, TOOLTIP | CLIP | OVERLAY_WORDS) && l.0 != 0;
+    let Some(sh) = sh_shared().filter(|_| shared) else { return send(l) };
+    let ours = unsafe { windows::Win32::System::Threading::GetCurrentProcessId() };
+    let mut theirs = 0u32;
+    unsafe { GetWindowThreadProcessId(to, Some(&mut theirs)) };
+    let p = unsafe { (sh.lock)(l.0 as *mut c_void, ours) };
+    if p.is_null() || theirs == 0 {
+        return send(l);
+    }
+    let bytes: Vec<u8> = unsafe {
+        if m == CLIP {
+            std::slice::from_raw_parts(p as *const u8, size_of::<RECT>()).to_vec()
+        } else {
+            let s = p as *const u16;
+            let n = (0..2048).take_while(|&i| *s.add(i) != 0).count();
+            std::slice::from_raw_parts(p as *const u8, (n + 1) * 2).to_vec()
+        }
+    };
+    unsafe {
+        let _ = (sh.unlock)(p);
+    }
+    let copy = unsafe { (sh.alloc)(bytes.as_ptr() as *const c_void, bytes.len() as u32, theirs) };
+    if copy.is_null() {
+        return send(l);
+    }
+    let out = send(LPARAM(copy as isize));
+    unsafe {
+        let _ = (sh.free)(copy, theirs);
+    }
+    out
+}
+
+unsafe extern "system" fn band_proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    unsafe {
+        if m < WM_USER {
+            return DefWindowProcW(h, m, w, l);
+        }
+        if m == OVERLAY {
+            // The picture is only lent for as long as the message lasts.
+            let image = if l.0 == 0 { None } else { image::from_hicon(HICON(l.0 as _)) };
+            if let Some(post) = HOST.with_borrow(|host| host.as_ref().map(|h| h.post.clone())) {
+                post(Event::Overlay { hwnd: w.0 as isize, image });
+            }
+        }
+        let real = REAL_BAND.load(Relaxed);
+        if real == 0 {
+            return LRESULT(0);
+        }
+        hand_on(m, w, l, hwnd(real))
     }
 }
 
@@ -471,6 +548,10 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
             }
             WM_DESTROY => {
                 let _ = RemovePropW(h, w!("TaskbandHWND"));
+                let band = BAND.swap(0, Relaxed);
+                if band != 0 {
+                    let _ = DestroyWindow(hwnd(band));
+                }
                 PostQuitMessage(0);
                 LRESULT(0)
             }
@@ -492,6 +573,11 @@ pub fn start(post: Post<Event>) {
         RegisterClassW(&wc);
         HOST.set(Some(Host { icons: vec![], post, restart: Restart::default() }));
         let Ok(h) = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, w!("Shell_TrayWnd"), None, WS_POPUP, 0, 0, 0, 0, None, None, Some(hi.into()), None) else { return };
+        let bc = WNDCLASSW { lpfnWndProc: Some(band_proc), hInstance: hi.into(), lpszClassName: w!("SmoothTaskband"), ..Default::default() };
+        RegisterClassW(&bc);
+        if let Ok(b) = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, w!("SmoothTaskband"), None, WS_POPUP, 0, 0, 0, 0, None, None, Some(hi.into()), None) {
+            BAND.store(id(b), Relaxed);
+        }
         // Programs look for the notification area inside.
         let _ = CreateWindowExW(Default::default(), w!("Static"), None, WS_CHILD, 0, 0, 0, 0, Some(h), None, Some(hi.into()), None);
         // Programs running as administrator are allowed to talk to us, and so are the ones below.
@@ -512,6 +598,7 @@ pub fn start(post: Post<Event>) {
         }
         WINDOW.store(0, Relaxed);
         let _ = UnregisterClassW(w!("Shell_TrayWnd"), Some(hi.into()));
+        let _ = UnregisterClassW(w!("SmoothTaskband"), Some(hi.into()));
     });
 }
 pub fn stop() {

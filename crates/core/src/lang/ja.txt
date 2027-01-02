@@ -737,3 +737,4 @@ Update automatically = 自動的に更新
 Looks a few times a day and installs new versions by itself, never during a game = 1 日に数回確認し、新しいバージョンを自動でインストールします。ゲーム中は行いません
 Connecting… = 接続中…
 Could not connect. Is it on? = 接続できませんでした。電源は入っていますか？
+Disconnect = 切断

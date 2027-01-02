@@ -735,3 +735,4 @@ Update automatically = Mettre à jour automatiquement
 Looks a few times a day and installs new versions by itself, never during a game = Cherche quelques fois par jour et installe les nouvelles versions seul, jamais pendant un jeu
 Connecting… = Connexion…
 Could not connect. Is it on? = Connexion impossible. Est-il allumé ?
+Disconnect = Déconnecter

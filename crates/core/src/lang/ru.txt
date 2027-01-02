@@ -734,3 +734,4 @@ Update automatically = Обновлять автоматически
 Looks a few times a day and installs new versions by itself, never during a game = Проверяет несколько раз в день и сам ставит новые версии, но не во время игры
 Connecting… = Подключение…
 Could not connect. Is it on? = Не удалось подключиться. Устройство включено?
+Disconnect = Отключить

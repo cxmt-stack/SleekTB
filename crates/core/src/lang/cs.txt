@@ -735,3 +735,4 @@ Update automatically = Aktualizovat automaticky
 Looks a few times a day and installs new versions by itself, never during a game = Několikrát denně zkontroluje a sám nainstaluje nové verze, nikdy během hry
 Connecting… = Připojování…
 Could not connect. Is it on? = Nepodařilo se připojit. Je zapnuté?
+Disconnect = Odpojit

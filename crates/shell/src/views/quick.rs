@@ -465,18 +465,18 @@ pub fn body(ui: &mut Ui, q: Quick) {
             for d in &st.net.devices {
                 let row = a.cut_top(48.0);
                 let connecting = st.net.connecting.as_deref() == Some(&d.name);
-                // Only sound devices can be let go from here; the others just say they are there.
-                let act = if !d.connected && !connecting {
-                    Some(Act::DeviceConnect(d.name.clone()))
-                } else if d.connected && d.audio {
-                    Some(Act::DeviceDisconnect(d.name.clone()))
-                } else {
-                    None
-                };
-                if let Some(act) = act {
-                    ui.spot(row.inset(0.0, 2.0), &d.name, 12.0, act).role = Role::Radio(d.connected);
+                // A click on a device that is away asks it to come; one that is here has its own button to let it go.
+                if !d.connected && !connecting {
+                    ui.spot(row.inset(0.0, 2.0), &d.name, 12.0, Act::DeviceConnect(d.name.clone())).role = Role::Radio(false);
                 }
                 let mut r = row.inset(12.0, 2.0);
+                if d.connected {
+                    let label = tr("Disconnect");
+                    let w = ui.p.measure(label, 13.0, 600) + 28.0;
+                    let b = r.cut_right(w);
+                    ui.button(b.center(w, 30.0), None, label, Kind::Normal, Act::DeviceDisconnect(d.name.clone()));
+                    r.cut_right(10.0);
+                }
                 ui.p.icon(g::BLUETOOTH, r.cut_left(20.0), 15.0, if d.connected { c.accent } else { c.dim });
                 r.cut_left(12.0);
                 if let Some(b) = d.battery {

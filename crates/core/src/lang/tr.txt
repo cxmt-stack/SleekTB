@@ -737,3 +737,4 @@ Update automatically = Otomatik güncelle
 Looks a few times a day and installs new versions by itself, never during a game = Günde birkaç kez bakar ve yeni sürümleri kendisi yükler, oyun sırasında asla
 Connecting… = Bağlanıyor…
 Could not connect. Is it on? = Bağlanılamadı. Açık mı?
+Disconnect = Bağlantıyı kes

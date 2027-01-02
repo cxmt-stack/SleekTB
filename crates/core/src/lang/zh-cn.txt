@@ -737,3 +737,4 @@ Update automatically = 自动更新
 Looks a few times a day and installs new versions by itself, never during a game = 每天检查几次并自动安装新版本，游戏时不会安装
 Connecting… = 正在连接…
 Could not connect. Is it on? = 无法连接。设备已打开吗？
+Disconnect = 断开连接

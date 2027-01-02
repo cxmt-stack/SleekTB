@@ -3,6 +3,13 @@
 What is under a version here becomes the text of its release. So it is written for those who use SleekTB: what they will notice,
 in plain words.
 
+## 1.2.0
+
+### New
+
+- Connected devices in the Bluetooth panel have a Disconnect button. It works for every kind of device, not only headphones
+  and speakers.
+
 ## 1.1.0
 
 ### New

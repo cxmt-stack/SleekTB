@@ -736,3 +736,4 @@ Update automatically = 자동 업데이트
 Looks a few times a day and installs new versions by itself, never during a game = 하루에 몇 번 확인하고 새 버전을 직접 설치하며, 게임 중에는 하지 않습니다
 Connecting… = 연결 중…
 Could not connect. Is it on? = 연결할 수 없습니다. 켜져 있나요?
+Disconnect = 연결 끊기

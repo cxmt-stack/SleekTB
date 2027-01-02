@@ -318,6 +318,36 @@ fn reach(d: &Bluetooth, held: &mut Vec<GattSession>) {
     }
 }
 
+/// Let a device go. Sound devices are asked through their driver; every other kind by telling the radio to drop the link
+/// to its address, which is what Windows' own Disconnect does.
+fn let_go(d: &Bluetooth) -> bool {
+    if d.audio && crate::audio::bluetooth(&d.name, false) {
+        return true;
+    }
+    let address = d
+        .classic
+        .as_ref()
+        .and_then(|id| BluetoothDevice::FromIdAsync(&HSTRING::from(id)).and_then(|a| a.join()).and_then(|b| b.BluetoothAddress()).ok())
+        .or_else(|| d.low_energy.as_ref().and_then(|id| BluetoothLEDevice::FromIdAsync(&HSTRING::from(id)).and_then(|a| a.join()).and_then(|b| b.BluetoothAddress()).ok()));
+    address.is_some_and(drop_link)
+}
+
+fn drop_link(address: u64) -> bool {
+    use windows::Win32::Devices::Bluetooth::{BluetoothFindFirstRadio, BluetoothFindRadioClose, BLUETOOTH_FIND_RADIO_PARAMS};
+    use windows::Win32::System::IO::DeviceIoControl;
+    // IOCTL_BTH_DISCONNECT_DEVICE from bthioctl.h: CTL_CODE(FILE_DEVICE_BLUETOOTH, 0x03, METHOD_BUFFERED, FILE_ANY_ACCESS).
+    const DISCONNECT: u32 = 0x41 << 16 | 0x03 << 2;
+    unsafe {
+        let params = BLUETOOTH_FIND_RADIO_PARAMS { dwSize: std::mem::size_of::<BLUETOOTH_FIND_RADIO_PARAMS>() as u32 };
+        let mut radio = HANDLE::default();
+        let Ok(find) = BluetoothFindFirstRadio(&params, &mut radio) else { return false };
+        let _ = BluetoothFindRadioClose(find);
+        let ok = DeviceIoControl(radio, DISCONNECT, Some(&address as *const u64 as *const _), 8, None, 0, None, None).is_ok();
+        let _ = CloseHandle(radio);
+        ok
+    }
+}
+
 fn paired() -> Vec<Bluetooth> {
     const CONNECTED: &HSTRING = h!("System.Devices.Aep.IsConnected");
     const BATTERY: &HSTRING = h!("{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2");
@@ -443,9 +473,15 @@ pub fn start(post: Post<Net>) -> Sender<Cmd> {
                     }
                 }
                 Cmd::DeviceDisconnect(name) => {
-                    if crate::audio::bluetooth(&name, false) {
-                        later(&own, 1500, Cmd::Devices);
+                    held.clear();
+                    if net.connecting.as_deref() == Some(&name) {
+                        net.connecting = None;
                     }
+                    if let Some(d) = net.devices.iter().find(|d| d.name == name).cloned() {
+                        let_go(&d);
+                    }
+                    later(&own, 1000, Cmd::Devices);
+                    later(&own, 4000, Cmd::Devices);
                 }
                 Cmd::DeviceCheck(name, left) => {
                     net.devices = paired();

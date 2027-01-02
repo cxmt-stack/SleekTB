@@ -92,6 +92,27 @@ fn main() {
                     wait(22000);
                 }
             }
+            "btoff" => {
+                let on = std::sync::Arc::new(std::sync::Mutex::new(None::<String>));
+                let o = on.clone();
+                let tx = net::start(std::sync::Arc::new(move |n: net::Net| {
+                    for d in &n.devices {
+                        println!("{:?} connected={} audio={}", d.name, d.connected, d.audio);
+                    }
+                    let mut o = o.lock().unwrap();
+                    if o.is_none() {
+                        *o = n.devices.iter().find(|d| d.connected).map(|d| d.name.clone());
+                    }
+                }));
+                let _ = tx.send(net::Cmd::Devices);
+                wait(3000);
+                let name = on.lock().unwrap().clone();
+                if let Some(name) = name {
+                    println!("-- disconnecting {name}");
+                    let _ = tx.send(net::Cmd::DeviceDisconnect(name));
+                    wait(8000);
+                }
+            }
             "power" => {
                 println!("{:?} {:?}", power::battery(), power::mode());
                 println!("{:?}", power::plans());

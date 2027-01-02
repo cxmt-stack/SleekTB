@@ -735,3 +735,4 @@ Update automatically = Automatikus frissítés
 Looks a few times a day and installs new versions by itself, never during a game = Naponta néhányszor keres, és magától telepíti az új verziókat, játék közben soha
 Connecting… = Csatlakozás…
 Could not connect. Is it on? = Nem sikerült csatlakozni. Be van kapcsolva?
+Disconnect = Leválasztás

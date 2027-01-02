@@ -738,3 +738,4 @@ Update automatically = Tự động cập nhật
 Looks a few times a day and installs new versions by itself, never during a game = Kiểm tra vài lần mỗi ngày và tự cài phiên bản mới, không bao giờ khi đang chơi game
 Connecting… = Đang kết nối…
 Could not connect. Is it on? = Không thể kết nối. Thiết bị đã bật chưa?
+Disconnect = Ngắt kết nối
